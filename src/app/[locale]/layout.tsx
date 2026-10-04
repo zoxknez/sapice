@@ -130,6 +130,11 @@ export default async function LocaleLayout({
                   <Link href="/methodology" locale={locale as AppLocale}>{locale === "sr" ? "Metodologija" : "Methodology"}</Link>
                   <a href="https://github.com/zoxknez/sapice" target="_blank" rel="noreferrer">GitHub</a>
                 </div>
+                <div>
+                  <span>{locale === "sr" ? "Kontakt" : "Contact"}</span>
+                  <a href="mailto:zoxknez@hotmail.com">zoxknez@hotmail.com</a>
+                  <a href="https://x.com/KoronVirus" target="_blank" rel="noreferrer">X · @KoronVirus</a>
+                </div>
               </nav>
               <p className="footer-legal">© 2026 · SR / EN · {locale === "sr" ? "Modeli sa verzijama, transparentni proračuni." : "Versioned models, transparent calculations."}</p>
             </div>
