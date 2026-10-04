@@ -3,12 +3,12 @@ import type {AppLocale} from "@/i18n/routing";
 import {Link} from "@/i18n/navigation";
 import {shelterModels} from "@/data/models";
 import {CatalogCard} from "@/components/catalog/catalog-card";
-import {ModelThumbnail} from "@/components/model-thumbnail";
+import {HomeModelCarousel} from "@/components/home-model-carousel";
 import {StructuredData} from "@/components/structured-data";
 import {modelComparisonSummaryMap} from "@/lib/catalog-summary";
 import {siteUrl} from "@/lib/seo";
 import {catalogEntries} from "@/lib/catalog/entries";
-import {designClasses, taxonomyLabel} from "@/lib/catalog/taxonomy";
+import {budgetClassRank, designClasses, taxonomyLabel} from "@/lib/catalog/taxonomy";
 import {landingTopics} from "@/data/landing-topics";
 import {validationStateSchema} from "@/lib/domain";
 import {validationStageLabel} from "@/lib/validation-labels";
@@ -23,8 +23,14 @@ export default async function HomePage({params}: {params: Promise<{locale: AppLo
   const featured = featuredSlugs
     .map((slug) => shelterModels.find((model) => model.slug === slug))
     .filter((model): model is (typeof shelterModels)[number] => Boolean(model));
-  const featuredSummaries = modelComparisonSummaryMap(featured);
+  const shelterSummaries = modelComparisonSummaryMap(shelterModels);
   const entries = catalogEntries();
+  const affordableModels = entries
+    .filter((entry) => entry.kind === "PRACTICAL" && !entry.emergencyOnly && budgetClassRank[entry.budgetClass] <= budgetClassRank.LOW)
+    .sort((left, right) => budgetClassRank[left.budgetClass] - budgetClassRank[right.budgetClass])
+    .map(({id, slug, nameSr, nameEn, designClass, budgetClass, footprint, sketch}) => ({
+      id, slug, nameSr, nameEn, designClass, budgetClass, footprint, sketch
+    }));
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -83,22 +89,11 @@ export default async function HomePage({params}: {params: Promise<{locale: AppLo
               <span><strong>0 AI</strong>{locale === "sr" ? "pri izradi plana" : "at plan runtime"}</span>
             </div>
           </div>
-          {featured[0] && (
-            <Link href={{pathname: "/models/[slug]", params: {slug: featured[0].slug}}} locale={locale} className="hero-showcase">
-              <div className="hero-showcase-top">
-                <span>{locale === "sr" ? "Iz biblioteke modela" : "From the model library"}</span>
-                <span>01 / {String(shelterModels.length).padStart(2, "0")}</span>
-              </div>
-              <ModelThumbnail model={featured[0]} locale={locale} summary={featuredSummaries[featured[0].id]} />
-              <div className="hero-showcase-bottom">
-                <div>
-                  <small>{locale === "sr" ? "ISTAKNUTI MODEL" : "FEATURED MODEL"}</small>
-                  <strong>{modelName(featured[0], locale)}</strong>
-                  <span>{featured[0].dimensions.widthMm} × {featured[0].dimensions.depthMm} × {featured[0].dimensions.frontHeightMm} mm</span>
-                </div>
-                <span className="hero-showcase-arrow" aria-hidden="true">↗</span>
-              </div>
-            </Link>
+          {affordableModels.length > 0 && (
+            <HomeModelCarousel
+              models={affordableModels}
+              locale={locale}
+            />
           )}
         </div>
       </section>
@@ -240,7 +235,7 @@ export default async function HomePage({params}: {params: Promise<{locale: AppLo
                 key={entry.id}
                 entry={entry}
                 locale={locale}
-                engineered={entry.kind === "ENGINEERED" ? {model: featured.find((model) => model.slug === entry.slug) ?? featured[0], summary: featuredSummaries[(featured.find((model) => model.slug === entry.slug) ?? featured[0]).id]} : undefined}
+                engineered={entry.kind === "ENGINEERED" ? {model: featured.find((model) => model.slug === entry.slug) ?? featured[0], summary: shelterSummaries[(featured.find((model) => model.slug === entry.slug) ?? featured[0]).id]} : undefined}
               />
             ))}
           </div>
