@@ -23,6 +23,8 @@ import type {
 export type RequiredMaterial = {
   /** null when the line is a product/consumable outside the material library (engineered cost lines). */
   materialId: string | null;
+  /** Price identity includes thickness for sheet stock and a unique product key for unmapped items. */
+  priceKey?: string;
   labelSr: string;
   labelEn: string;
   quantity: number;
@@ -165,6 +167,7 @@ export function engineeredEntry(model: ShelterModel): CatalogEntry {
     usesReusedMaterial: false,
     requiredMaterials: lines.map((line) => ({
       materialId: engineeredLineMaterial[line.id] ?? null,
+      priceKey: line.id === "plywood-12-sheet" ? "plywood-exterior:12:SHEET" : line.id === "plywood-9-sheet" ? "plywood-interior:9:SHEET" : line.id === "xps-board" ? `xps:${assemblyInsulationMm(compiled.assemblies.wall)}:SHEET` : engineeredLineMaterial[line.id] ? engineeredLineMaterial[line.id] + ":" + engineeredUnit[line.unit] : "engineered:" + line.id + ":" + engineeredUnit[line.unit],
       labelSr: costLineCopy(line, "sr").label,
       labelEn: line.labelEn,
       quantity: line.quantity,
@@ -242,8 +245,9 @@ export function practicalEntry(model: PracticalModel): CatalogEntry {
     usesReusedMaterial: model.designClass === "REUSE" || compiled.bom.some((line) => reusedCategory(line.materialId)),
     requiredMaterials: compiled.bom.map((line) => ({
       materialId: line.materialId,
-      labelSr: materialLibrary[line.materialId].nameSr,
-      labelEn: materialLibrary[line.materialId].nameEn,
+      priceKey: line.unit === "SHEET" && line.id.startsWith("sheets-") ? line.materialId + ":" + line.id.slice(("sheets-" + line.materialId + "-").length) + ":SHEET" : line.materialId + ":" + line.unit,
+      labelSr: materialLibrary[line.materialId].nameSr + (line.unit === "SHEET" && line.id.startsWith("sheets-") ? " · " + line.id.slice(("sheets-" + line.materialId + "-").length) + " mm" : ""),
+      labelEn: materialLibrary[line.materialId].nameEn + (line.unit === "SHEET" && line.id.startsWith("sheets-") ? " · " + line.id.slice(("sheets-" + line.materialId + "-").length) + " mm" : ""),
       quantity: line.quantity,
       unit: line.unit
     })),
