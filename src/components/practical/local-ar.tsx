@@ -83,7 +83,8 @@ export function LocalAR({pieces,locale}:{pieces:AssemblyPiece[];locale:AppLocale
         if(!isCurrent()||!renderer)return;
         if(!current.requestHitTestSource)throw Error("hit test unavailable");
         const source=await current.requestHitTestSource({space:viewer});
-        if(!isCurrent()||!renderer){try{source.cancel();}catch{/* session ended */}return;}
+        if(!isCurrent()||!renderer){try{source?.cancel();}catch{/* session ended */}return;}
+        if(!source)throw Error("hit test source unavailable");
         hitSource=source;
         renderer.setAnimationLoop((_time,frame)=>{
           if(!isCurrent()||!renderer||!reticle||!frame||!hitSource)return;
