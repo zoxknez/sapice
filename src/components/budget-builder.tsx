@@ -194,11 +194,12 @@ export function BudgetBuilder({
           {pricedIds.map(([id, line]) => (
             <label key={id} className="price-row">
               <span>{isSr ? line.labelSr : line.labelEn} <small>/ {unitLabel(line.unit, locale)}</small></span>
-              <input type="number" min={0} step="any" inputMode="decimal" value={profile.prices[id] ?? ""} placeholder="?"
+              <input type="number" min={0} step="any" inputMode="decimal" value={profile.prices[id] ?? (line.unit !== "SHEET" && line.materialId ? profile.prices[line.materialId] : undefined) ?? ""} placeholder="?"
                 onChange={(event) => {
                   const raw = event.target.value;
                   setProfile((current) => {
                     const prices = {...current.prices};
+                    if (line.materialId && line.unit !== "SHEET") delete prices[line.materialId];
                     if (raw === "" || !Number.isFinite(Number(raw))) delete prices[id];
                     else prices[id] = Math.max(0, Number(raw));
                     return {...current, prices};
