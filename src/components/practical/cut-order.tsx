@@ -1,10 +1,11 @@
 "use client";
-import {partSvg} from "@/lib/practical/part-export";
+import {partSvg, partDxf} from "@/lib/practical/part-export";
 import {auditCutParts} from "@/lib/practical/geometry-audit";
 import type {AppLocale} from "@/i18n/routing";
 import type {CompiledPracticalModel} from "@/lib/practical/compiler";
 
-const csv = (value: string | number) => '"' + String(value).replace(/"/g, '""') + '"';
+// User-entered supplier names must not become spreadsheet formulas.
+const csv = (value: string | number) => '"' + (typeof value === "string" && /^[\s]*[=+\-@]/.test(value) ? "'" + value : String(value)).replace(/"/g, '""') + '"';
 export function downloadCutCsv(filename: string, rows: Array<Array<string | number>>) {
   const content = "\uFEFF" + rows.map((row) => row.map(csv).join(";")).join("\r\n");
   const url = URL.createObjectURL(new Blob([content], {type: "text/csv;charset=utf-8"}));
@@ -24,13 +25,17 @@ export function CutOrder({compiled, locale}: {compiled: CompiledPracticalModel; 
       ...compiled.cutParts.map((p) => [compiled.model.slug,compiled.model.version,compiled.compilerVersion,compiled.planFingerprint,p.id,p.materialId,sr?p.nameSr:p.nameEn,p.quantity,p.widthMm,p.heightMm,p.thicknessMm,p.shape,p.trapezoidRearHeightMm ?? "",JSON.stringify(p.cutouts ?? []),p.notesSr ?? "",p.notesEn ?? ""])
     ])}>{sr ? "Preuzmi CSV nalog" : "Download CSV cutting order"}</button>
     {blocked && <p role="alert">{sr ? "Otkriveni problemi geometrije; CSV je blokiran do provere." : "Geometry issues detected; CSV is blocked pending review."} {[...new Set([...issues.map((x)=>x.partId+":"+x.code),...compiled.invariantViolations])].join(", ")}</p>}
-    <details><summary>{sr?"SVG obrisi pojedinačnih delova":"SVG individual part outlines"}</summary>
-      <p>{sr?"Razmera je u mm. Segmenti izolacije predstavljaju pravougaone blankove; pregledati napomene. Nije CNC program.":"Scale in mm. Insulation segments are rectangular blanks; check notes. Not a CNC program."}</p>
+    <details><summary>{sr?"SVG i DXF obrisi pojedinačnih delova":"SVG and DXF individual part outlines"}</summary>
+      <p>{sr?"Razmera je u mm. Segmenti izolacije predstavljaju pravougaone blankove; pregledati napomene. DXF je 2D nacrt u mm; otvori koji dodiruju ivicu se ne izvoze u DXF. Nije CNC program.":"Scale in mm. Insulation segments are rectangular blanks; check notes. DXF is a 2D drawing in mm; openings touching an edge are not exported to DXF. Not a CNC program."}</p>
       <ul>{compiled.cutParts.map(part=><li key={part.id}><button type="button" disabled={blocked} onClick={()=>{
         const svg=partSvg(part);if(!svg)return;
         const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
         const a=document.createElement("a");a.href=url;a.download=compiled.planFingerprint+"-"+part.id+".svg";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),0);
-      }}>{sr?part.nameSr:part.nameEn} · {part.id} (SVG)</button></li>)}</ul>
+      }}>{sr?part.nameSr:part.nameEn} · {part.id} (SVG)</button>{" "}<button type="button" disabled={blocked || partDxf(part)===null} onClick={()=>{
+        const dxf=partDxf(part);if(!dxf)return;
+        const url=URL.createObjectURL(new Blob([dxf],{type:"application/dxf"}));
+        const a=document.createElement("a");a.href=url;a.download=compiled.planFingerprint+"-"+part.id+".dxf";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),0);
+      }}>DXF</button></li>)}</ul>
     </details>
   </div>;
 }
