@@ -1,3 +1,4 @@
+import {useId} from "react";
 import type {AppLocale} from "@/i18n/routing";
 import type {EnvelopeSketch, SketchTone} from "@/lib/catalog/entries";
 
@@ -34,7 +35,7 @@ export function PracticalThumbnail({sketch, name, locale}: {sketch: EnvelopeSket
   const roofAt = (z: number) => Hf + ((Hr - Hf) * z) / D;
   const open = sketch.openSides;
   const dash = sketch.schematic ? "5 4" : undefined;
-  const id = `pt-${sketch.tone}-${W}-${D}-${Hf}`;
+  const id = `pt-${useId().replace(/[^a-zA-Z0-9_-]/g,"_")}`;
 
   const label = locale === "sr"
     ? `${name}: ${W} × ${D} mm${sketch.schematic ? ", šematski omotač" : ""}${open ? ", otvorena konstrukcija" : ""}`
