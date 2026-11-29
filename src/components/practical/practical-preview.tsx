@@ -6,7 +6,7 @@ import * as THREE from "three";
 import type {AppLocale} from "@/i18n/routing";
 import type {CompiledPracticalModel,PracticalCutPart} from "@/lib/practical/compiler";
 import {panelAssembly,type AssemblyPiece} from "@/lib/practical/panel-assembly";
-import {assemblyGroup,completeView,disposeGroup,partColor,partGeometry,type ViewOptions} from "@/lib/practical/assembly-scene";
+import {assemblyGroup,completeView,disposeGroup,partColor,partGeometry,updateAssemblyView,type ViewOptions} from "@/lib/practical/assembly-scene";
 import {assemblyDiagnostics,meshExport} from "@/lib/practical/assembly-diagnostics";
 import {timberPreview,type TimberPreview} from "@/lib/practical/timber-preview";
 import {LocalAR} from "./local-ar";
@@ -17,9 +17,13 @@ function PartMesh({part}:{part:PracticalCutPart}){
   return <mesh geometry={geometry}><meshStandardMaterial color={partColor(part)}/></mesh>;
 }
 type SectionView={axis:"x"|"y"|"z";offsetMm:number;reverse:boolean};
-function LayeredAssembly({pieces,options,section}:{pieces:AssemblyPiece[];options:ViewOptions;section:SectionView|null}){
-  const group=useMemo(()=>assemblyGroup(pieces,options),[pieces,options]);
+function LayeredAssembly({pieces,visiblePieces,options,section}:{pieces:AssemblyPiece[];visiblePieces:AssemblyPiece[];options:ViewOptions;section:SectionView|null}){
+  const group=useMemo(()=>assemblyGroup(pieces,completeView),[pieces]);
   const invalidate=useThree(state=>state.invalidate);
+  useEffect(()=>{
+    updateAssemblyView(group,pieces,options,new Set(visiblePieces.map(p=>p.id)));
+    invalidate();
+  },[group,pieces,options,visiblePieces,invalidate]);
   useEffect(()=>{
     const normal=new THREE.Vector3();
     if(section)normal[section.axis]=section.reverse?-1:1;
@@ -27,7 +31,12 @@ function LayeredAssembly({pieces,options,section}:{pieces:AssemblyPiece[];option
     group.traverse(obj=>{
       if(obj instanceof THREE.Mesh){
         const materials=Array.isArray(obj.material)?obj.material:[obj.material];
-        for(const material of materials){material.clippingPlanes=plane?[plane]:[];material.side=plane?THREE.DoubleSide:THREE.FrontSide;material.needsUpdate=true;}
+        for(const material of materials){
+          const side=plane?THREE.DoubleSide:THREE.FrontSide;
+          const shaderChanged=(material.clippingPlanes?.length??0)!==(plane?1:0)||material.side!==side;
+          material.clippingPlanes=plane?[plane]:[];material.side=side;
+          if(shaderChanged)material.needsUpdate=true;
+        }
       }
     });
     invalidate();
@@ -80,22 +89,23 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
   async function exportGlb(){
     if(!assembly||busy)return;
     setBusy(true);setNotice("");
-    const group=assemblyGroup(assembly,completeView);
-    group.name=compiled.model.slug;
-    group.userData={fingerprint:compiled.planFingerprint,units:"m",scope:"panel-layer-visualization-only"};
+    let group:THREE.Group|undefined;
     try{
+      group=assemblyGroup(assembly,completeView);
+      group.name=compiled.model.slug;
+      group.userData={fingerprint:compiled.planFingerprint,units:"m",scope:"panel-layer-visualization-only"};
       const {GLTFExporter}=await import("three/addons/exporters/GLTFExporter.js");
       const data=await new GLTFExporter().parseAsync(group,{binary:true});
       if(!(data instanceof ArrayBuffer))throw Error("Expected GLB");
       const url=URL.createObjectURL(new Blob([data],{type:"model/gltf-binary"}));
       const a=document.createElement("a");a.href=url;a.download=compiled.model.slug+"-"+compiled.planFingerprint+".glb";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
     }catch{setNotice(sr?"GLB izvoz nije uspeo.":"GLB export failed.");}
-    finally{disposeGroup(group);setBusy(false);}
+    finally{if(group)disposeGroup(group);setBusy(false);}
   }
   const visiblePieces=useMemo(()=>focused?staged?.filter(p=>p.id===focused.id)??null:staged,[focused,staged]);
   const target: [number,number,number]=assembled?[0,e.heightMm/2000,0]:[0,0,0];
   return <>
-    {compiled.cutParts.length>0&&<label><span>{sr?"Prikaz":"View"}</span><select value={id} onChange={event=>setId(event.target.value)}>{assembly&&<option value="assembly">{sr?"Sklop ploča i izolacije":"Panel and insulation assembly"}</option>}{compiled.cutParts.map(p=><option key={p.id} value={p.id}>{sr?p.nameSr:p.nameEn} × {p.quantity}</option>)}</select></label>}
+    {compiled.cutParts.length>0&&<label><span>{sr?"Prikaz":"View"}</span><select value={id} onChange={event=>{setId(event.target.value);setAr(false);setPlaying(false);}}>{assembly&&<option value="assembly">{sr?"Sklop ploča i izolacije":"Panel and insulation assembly"}</option>}{compiled.cutParts.map(p=><option key={p.id} value={p.id}>{sr?p.nameSr:p.nameEn} × {p.quantity}</option>)}</select></label>}
     {assembled&&<>
       <fieldset><legend>{sr?"Redosled prikaza slojeva":"Layer visualization sequence"}</legend>
         <label><span>{stages[stage]}</span><input type="range" min={0} max={4} step={1} value={stage} onChange={e=>{setPlaying(false);setStage(Number(e.target.value));}}/></label>
@@ -136,8 +146,8 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
     <div style={{height:360}} aria-label={sr?"Rotirajući 3D pregled":"Rotatable 3D preview"}>
       <Canvas key={id} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:[span*1.7,target[1]+span*1.2,span*2.3],fov:45}} dpr={[1,1.5]} frameloop="demand" fallback={<p>{sr?"WebGL nije dostupan; koristite tehnički crtež.":"WebGL unavailable; use the technical drawing."}</p>}>
         <ambientLight intensity={1.2}/><directionalLight position={[3,5,4]} intensity={2}/>
-        {assembled&&visiblePieces?<LayeredAssembly pieces={visiblePieces} options={options} section={section}/>:part?<PartMesh part={part}/>:<mesh><boxGeometry args={[e.widthMm/1000,e.heightMm/1000,e.depthMm/1000]}/><meshStandardMaterial wireframe color="#6595a3"/></mesh>}
-        {assembled&&showTimber&&stage===4&&!focused&&!section&&options.exploded===0&&<TimberOverlay parts={timber}/>}
+        {assembled&&visiblePieces?<LayeredAssembly pieces={assembly!} visiblePieces={visiblePieces} options={options} section={section}/>:part?<PartMesh part={part}/>:<mesh><boxGeometry args={[e.widthMm/1000,e.heightMm/1000,e.depthMm/1000]}/><meshStandardMaterial wireframe color="#6595a3"/></mesh>}
+        {assembled&&showTimber&&stage===4&&!focused&&!section&&options.roof&&options.insulation&&options.lining&&options.exploded===0&&<TimberOverlay parts={timber}/>}
         <OrbitControls makeDefault target={target} enablePan enableZoom/>
       </Canvas>
     </div>
