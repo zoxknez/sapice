@@ -13,6 +13,10 @@ export type InventoryItem = {
   quantity: number;
   unit: BomUnit;
   offcuts: Array<{widthMm: number; heightMm: number}>;
+  /** Optional verified full-sheet specification; old inventories remain unknown. */
+  thicknessMm?: number;
+  stockWidthMm?: number;
+  stockHeightMm?: number;
 };
 
 export type Workshop = {
@@ -36,6 +40,9 @@ export function parseWorkshop(raw: unknown): Workshop {
         materialId: item.materialId,
         quantity: item.quantity,
         unit: item.unit,
+        ...(Number.isFinite(item.thicknessMm) && (item.thicknessMm ?? 0) > 0 ? {thicknessMm: item.thicknessMm} : {}),
+        ...(Number.isFinite(item.stockWidthMm) && (item.stockWidthMm ?? 0) > 0 ? {stockWidthMm: item.stockWidthMm} : {}),
+        ...(Number.isFinite(item.stockHeightMm) && (item.stockHeightMm ?? 0) > 0 ? {stockHeightMm: item.stockHeightMm} : {}),
         offcuts: Array.isArray(item.offcuts)
           ? item.offcuts.filter((cut) => cut && cut.widthMm > 0 && cut.heightMm > 0).map((cut) => ({widthMm: cut.widthMm, heightMm: cut.heightMm}))
           : []
