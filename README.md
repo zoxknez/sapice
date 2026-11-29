@@ -9,8 +9,8 @@ Open, bilingual plans for practical shelters for cats and dogs, from free emerge
 The repository currently includes:
 
 - SR / EN routing with localized URLs
-- 64 canonical models: 16 engineered reference models (compiler v1.8) and 48 practical models (practical compiler P1.0.0)
-- design classes `EMERGENCY` (3), `REUSE` (9), `BUDGET` (29), `STANDARD_DIY` (7), `ENGINEERED` (16), kept separate from the validation ladder
+- 74 canonical models: 16 engineered reference models (compiler v1.8) and 58 practical models (practical compiler P1.0.0)
+- design classes `EMERGENCY` (3), `REUSE` (11), `BUDGET` (33), `STANDARD_DIY` (11), `ENGINEERED` (16), kept separate from the validation ladder
 - per-model calculation coverage (geometry, BOM, cut list, nesting, thermal transmission, cost, drawing, build guide), derived by the compiler and checked against the declared value
 - deterministic Finder 2.0: hard constraints, lexicographic ranking, "why it matches" and compromises per result, single-constraint relaxations including the smallest sufficient footprint
 - side-by-side model comparison
@@ -60,12 +60,14 @@ Practical models (`src/data/practical-models.ts`) compile through construction f
 
 Thermal status per practical model:
 
-- `COMPLETE` (18): every layer has a sourced λ, so a U-value is shown
-- `INCOMPLETE` (14): some layers are unknown; only the resistance of known layers is shown, no U-value
+- `COMPLETE` (25): every layer has a sourced λ, so a U-value is shown
+- `INCOMPLETE` (15): some layers are unknown; only the resistance of known layers is shown, no U-value
 - `UNAVAILABLE` (6): no controlled insulation layer, for example emergency wraps
-- `NOT_APPLICABLE` (10): open structures without an enclosed space
+- `NOT_APPLICABLE` (12): open structures without an enclosed space
 
 The material library (`src/data/material-library.ts`) has 40 materials: 11 with a sourced λ, 9 with an unknown λ and 20 where thermal behaviour is not modelled. Sources and their limits are listed in [docs/SOURCE_CLAIM_MATRIX.md](docs/SOURCE_CLAIM_MATRIX.md).
+
+The expanded catalog includes covered-only economy dog houses in three sizes, a reclaimed twin cat shelter, a raised dog bed using inspected offcuts, a small rain/wind auxiliary shelter, two private-chamber cat shelters and two serviceable XPS 60 dog houses. Budget classes are planning categories, not quoted prices. These additions require the software release gate and physical review before construction claims can be upgraded.
 
 ## Validation language
 
