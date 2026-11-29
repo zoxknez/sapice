@@ -20,6 +20,10 @@ import {PracticalThumbnail} from "@/components/catalog/practical-thumbnail";
 import {formatBuildTime, toolsLabel} from "@/components/catalog/catalog-card";
 import {unitLabel} from "@/components/catalog/units";
 import {WorkshopCompare} from "@/components/catalog/workshop-compare";
+import {EnvironmentScreen} from "@/components/environment-screen";
+import {PrototypeEvidenceWorksheet} from "@/components/prototype-evidence-worksheet";
+import {PracticalPreviewLauncher} from "@/components/practical/practical-preview-launcher";
+import {CutOrder} from "@/components/practical/cut-order";
 import {PracticalDrawing} from "@/components/practical/practical-drawing";
 import {PracticalSheets} from "@/components/practical/practical-sheets";
 import {PlacementChecklist} from "@/components/field/placement-checklist";
@@ -197,6 +201,7 @@ export function PracticalModelPage({model, locale}: {model: PracticalModel; loca
           <span className="kicker">{isSr ? "Geometrija" : "Geometry"}</span>
           <h2>{isSr ? "Mere" : "Dimensions"}</h2>
           <PracticalDrawing compiled={compiled} locale={locale} />
+          {!emergency && <PracticalPreviewLauncher compiled={compiled} locale={locale} />}
         </div>
       </section>
 
@@ -234,6 +239,7 @@ export function PracticalModelPage({model, locale}: {model: PracticalModel; loca
           <div className="shell">
             <span className="kicker">{isSr ? "Krojna lista" : "Cut list"}</span>
             <h2>{isSr ? "Delovi za sečenje" : "Parts to cut"}</h2>
+            <CutOrder compiled={compiled} locale={locale} />
             <div className="cut-table" role="table" aria-label={isSr ? "Krojna lista" : "Cut list"}>
               <div className="cut-row cut-head" role="row">
                 <span role="columnheader">ID</span>
@@ -357,6 +363,7 @@ export function PracticalModelPage({model, locale}: {model: PracticalModel; loca
         </div>
       </section>
 
+      {!emergency && compiled.thermal.status !== "NOT_APPLICABLE" && <section className="section tone-soft" id="environment-screen"><div className="shell"><EnvironmentScreen locale={locale} /></div></section>}
       {has("COST") && !emergency && <CostCalculator modelId={model.id} lines={costLines} locale={locale} />}
 
       <section className="section tone-soft" id="placement">
@@ -485,6 +492,14 @@ export function PracticalModelPage({model, locale}: {model: PracticalModel; loca
         </div>
       </section>
 
+      {!emergency && <section className="section tone-soft" id="prototype-evidence">
+        <div className="shell">
+          <PrototypeEvidenceWorksheet locale={locale} modelId={model.id} modelVersion={model.version} compilerVersion={compiled.compilerVersion} planFingerprint={compiled.planFingerprint} heated={false} />
+          <h3>{isSr ? "Primeri skloništa iz prakse" : "Shelter examples from the field"}</h3>
+          <p>{isSr ? "Spoljna galerija ideja, ne potvrđeni primeri Šapice modela. Lokalni zapis izrade možete izvesti za nezavisnu proveru." : "External gallery of ideas, not verified Šapice builds. Export your local build evidence for independent review."}</p>
+          <a href="https://www.alleycat.org/resources/feral-cat-shelter-options-gallery/" target="_blank" rel="noreferrer">Alley Cat Allies · Community Cat Shelter Options Gallery</a>
+        </div>
+      </section>}
       <section className="section" id="sources">
         <div className="shell source-layout">
           <div>
