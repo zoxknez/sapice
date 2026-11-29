@@ -19,14 +19,16 @@ export function twoNodeScenario(p:ThermalNodeInputs,hours:readonly ThermalNodeHo
   for(const [index,h] of hours.entries()){
     const outsideConductance=p.airOutsideWk+(h.additionalAirOutsideWk??0);
     const a=ca+outsideConductance+b;
-    const determinant=a*d-b*b;
+    // Expand the determinant to avoid subtracting nearly equal large values.
+    const airDiagonal=ca+outsideConductance,massDiagonal=cm+p.massOutsideWk;
+    const determinant=airDiagonal*massDiagonal+b*(airDiagonal+massDiagonal);
     if(!Number.isFinite(determinant)||determinant<=0)return null;
     for(let i=0;i<3600/stepSeconds;i++){
       const rhsAir=ca*air+outsideConductance*h.outsideC+h.airGainW;
       const rhsMass=cm*mass+p.massOutsideWk*h.outsideC+h.massGainW;
       const nextAir=(d*rhsAir+b*rhsMass)/determinant;
       const nextMass=(b*rhsAir+a*rhsMass)/determinant;
-      if(![nextAir,nextMass].every(x=>Number.isFinite(x)&&Math.abs(x)<=300))return null;
+      if(![nextAir,nextMass].every(x=>Number.isFinite(x)&&x>=-273.15&&x<=300))return null;
       air=nextAir;mass=nextMass;
     }
     result.push({hour:index+1,airC:air,massC:mass});
