@@ -89,7 +89,9 @@ export function MobileNav({
         <span />
         <span />
       </summary>
-      <nav aria-label={label}>
+      <nav aria-label={label} onClick={event=>{
+        if(event.target instanceof Element&&event.target.closest("a")&&detailsRef.current)detailsRef.current.open=false;
+      }}>
         <NavLinks links={links} />
       </nav>
     </details>
