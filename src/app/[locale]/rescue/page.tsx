@@ -4,6 +4,7 @@ import type {AppLocale} from "@/i18n/routing";
 import {Link} from "@/i18n/navigation";
 import {localizedMetadata} from "@/lib/seo";
 import {catalogEntries, materialOptions, sheetPartNamesBySlug, batchSheetPartsBySlug} from "@/lib/catalog/page-data";
+import {RescueActionBoard} from "@/components/rescue-action";
 import {RescuePlanner} from "@/components/rescue-planner";
 
 export async function generateMetadata({params}: {params: Promise<{locale: AppLocale}>}): Promise<Metadata> {
@@ -24,6 +25,7 @@ export default async function RescuePage({params}: {params: Promise<{locale: App
   const locale: AppLocale = routeLocale === "en" ? "en" : "sr";
   setRequestLocale(locale);
   const isSr = locale === "sr";
+  const entries = catalogEntries();
   return (
     <section className="page-hero">
       <div className="shell">
@@ -38,7 +40,8 @@ export default async function RescuePage({params}: {params: Promise<{locale: App
           {isSr ? "Za veću koloniju često je bolje više manjih skloništa nego jedno preveliko. " : "For a larger colony several smaller shelters are often better than one oversized one. "}
           <Link href="/reuse">{isSr ? "Kako nabaviti materijal bez novca" : "How to source material without money"}</Link>
         </p>
-        <RescuePlanner locale={locale} entries={catalogEntries()} partsBySlug={batchSheetPartsBySlug()} partNamesBySlug={sheetPartNamesBySlug()} materials={materialOptions()} />
+        <RescuePlanner locale={locale} entries={entries} partsBySlug={batchSheetPartsBySlug()} partNamesBySlug={sheetPartNamesBySlug()} materials={materialOptions()} />
+        <RescueActionBoard entries={entries.filter(e=>e.structureType==="SLEEPING_SHELTER"&&!e.emergencyOnly)} locale={locale}/>
       </div>
     </section>
   );

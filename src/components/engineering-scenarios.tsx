@@ -1,6 +1,7 @@
 "use client";
 import {useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
+import {EnvelopeScenario} from "@/components/envelope-scenario";
 import {TwoNodeScenario} from "@/components/two-node-scenario";
 import {appliedLoads,thermalScenario} from "@/lib/practical/scenarios";
 export function EngineeringScenarios({locale}:{locale:AppLocale}) {
@@ -33,5 +34,6 @@ export function EngineeringScenarios({locale}:{locale:AppLocale}) {
       <p className="metric-disclaimer">{sr?"Ne obuhvata zasebne površinske temperature, vlažnost, promene protoka ili prostornu raspodelu toplote. Ne koristiti za odabir grejača niti kao dokaz zaštite od pregrevanja.":"Does not model separate surface temperatures, humidity, variable air exchange or spatial heat distribution. Do not use for heater selection or proof of protection against overheating."} <a href="https://energyplus.readthedocs.io/en/v26.2.0/guides/engineering-reference/2.1-basis-for-the-zone-and-air-system-integration.html" target="_blank" rel="noreferrer">EnergyPlus · heat balance</a></p>
     </div>
     <TwoNodeScenario locale={locale}/>
+    <EnvelopeScenario locale={locale}/>
   </section>;
 }

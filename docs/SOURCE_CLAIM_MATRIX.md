@@ -174,6 +174,14 @@ Source snapshots are examples, not live quotes; confirm VAT, availability, exact
 - EnergyPlus zone-air heat balance: https://energyplus.readthedocs.io/en/stable/guides/engineering-reference/2.1-basis-for-the-zone-and-air-system-integration.html — physical energy-balance principle. The separate two-node lumped RC implementation is a project approximation, not EnergyPlus. Implicit Euler step comparison measures numerical sensitivity only; independent capacitances, conductances and hourly gains required.
 - Offcut planner uses a deterministic rectangular packing heuristic with declared kerf and trim allowances. No global optimality, grain, defect, joint, or supplier claims. Exact material and thickness matching is enforced.
 
+## Local project workflow (2026-11-29)
+
+- ZIP32 STORE is a project implementation of ZIP local records, central directory, CRC-32 and end record; independently read by Python zipfile in isolated testing. Size/path limits are project assumptions, not a full ZIP library. Printable HTML uses browser printing; no PDF generator claim.
+- Stock layout order, kerf, trim and rotation permissions are explicitly supplied or project planning defaults. Five ordering heuristics and best-fit linear packing do not prove global optimality, material strength or grain compatibility.
+- EPS/XPS options use the existing material library's sourced conductivity and typical thickness metadata. R=d/λ comparison is a layer comparison only; fixed template bounds and clear-space restrictions are project decisions, not construction standards.
+- Mass estimates use net geometric volume × user-supplied density. Not total shelter weight or lifting/transport safety. Thermal sensitivity uses H=UA+ψL+χ with independently supplied coefficients and separate exterior absorbed solar power I×A×α. This arithmetic is not a calculation of bridge coefficients, interior gains, overheating, or validated thermal performance.
+- Local rescue action, offline document packages and layer playback are workflow aids, not evidence of physical validation.
+
 ## Claims Šapice deliberately does not make
 
 - No "safe to X °C" rating for any model, practical or engineered.
