@@ -15,7 +15,7 @@ import {DesignClassTag} from "@/components/catalog/badges";
 
 const presetsRsd = [0, 1000, 2500, 3000, 5000, 10000, 20000];
 
-export type UpgradeHint = {from: string; to: string | null; nameSr: string; nameEn: string};
+export type UpgradeHint = {from: string; to: string | null; nameSr: string; nameEn: string; stages?: string[]};
 
 /** Serbian plural for "cena": 1 cena, 2-4 cene, 5+ cena (11-14 cena). */
 function pricesWordSr(count: number) {
@@ -109,6 +109,7 @@ export function BudgetBuilder({
   }, [candidates, profile, workshop, useWorkshop, units, amount]);
 
   const format = (value: number) => new Intl.NumberFormat(isSr ? "sr-RS" : "en", {style: "currency", currency: profile.currency, maximumFractionDigits: profile.currency === "RSD" ? 0 : 2}).format(value);
+  const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const within = results.filter((result) => result.fit === "WITHIN").length;
 
   return (
@@ -243,6 +244,16 @@ export function BudgetBuilder({
                     {next.to ? <Link href={{pathname: "/models/[slug]", params: {slug: next.to}}}>{isSr ? next.nameSr : next.nameEn}</Link> : (isSr ? next.nameSr : next.nameEn)}
                   </p>
                 )}
+                {!!next?.stages?.length && <details>
+                  <summary>{isSr ? "Faze nadogradnje i budžeti" : "Upgrade stages and budgets"}</summary>
+                  <p className="field-help">{isSr ? "Svaka faza je cena zasebnog novog plana za isti broj kućica, bez oduzimanja delova prethodne faze. Ponovna upotreba se proverava ručno." : "Each phase prices a separate new plan for the same number of shelters, without subtracting parts from earlier stages. Verify reuse manually."}</p>
+                  <ol>{next.stages.map((slug) => {
+                    const target = bySlug.get(slug);
+                    if (!target) return null;
+                    const cost = budgetEstimate(target, profile, emptyWorkshop, units);
+                    return <li key={slug}><Link href={{pathname: "/models/[slug]", params: {slug}}}>{isSr ? target.nameSr : target.nameEn}</Link> · {cost.complete ? format(cost.requiredPurchaseCost) : (isSr ? "nepotpune cene" : "incomplete prices")}</li>;
+                  })}</ol>
+                </details>}
               </article>
             );
           })}
