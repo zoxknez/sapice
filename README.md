@@ -170,6 +170,12 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Added Vitest and Playwright regressions. An exact copy of revised budget.ts (Git blob 61763c6f9717765814b7034c6b39074c054e842f) passed 13 Node assertions with synthetic fixtures. Local repository gate could not run: git ls-remote failed DNS resolution, Node 22.16.0 is present, pnpm unavailable. Browser regression and full catalog gate are unexecuted.
 - No new package, runtime API, paid service or paid CI.
 
+## Persistence and export quality maintenance (2026-11-29)
+
+- Existing projects and rescue action editors reject stale snapshot writes and exports and retain form input or pending imports if saving fails. Projects validate the entire record and enforce the existing 5 MB import bound on serialized saves. Regional price profiles reject unreadable records rather than silently replacing them; loading or deleting a profile requires confirmation. No change to storage schema. Local snapshot checks are best-effort, not atomic multi-tab transactions.
+- Offcut planner independently audits the baseline and combined new-stock/offcut layout, with actual stock coordinates, kerf, margins, quantity and part identities. Empty groups are rejected. No new packing strategy, model geometry, grain or fabrication claim.
+- Exact copy of local-snapshot.ts (Git blob e989c3eac0357f6ecc2aa7a0d9d1cd7fa0362fd1) compiled with strict TypeScript and passed 14 isolated Node assertions using mocked storage. Vitest regressions added but complete repository gate and browser tests remain unexecuted. GitHub DNS failed, pnpm unavailable, Node 22.16.0 rather than declared Node 24. No paid CI retry, no new dependencies or product features.
+
 ## Validation language
 
 Every model carries an explicit validation state:

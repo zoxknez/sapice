@@ -42,6 +42,9 @@ describe("offcut planning",()=>{
     expect(plan.sheets).toHaveLength(0);
     expect(plan.baselineSheets).toBe(1);
   });
+  it("rejects empty requested groups rather than reporting a successful empty layout",()=>{
+    expect(planOffcutGroup({...group,parts:[]},[])).toBeNull();
+  });
   it("rejects duplicate stock ids",()=>{
     const offcut={id:"same",materialId:"osb3",thicknessMm:12,widthMm:450,heightMm:450};
     expect(planOffcutGroup(group,[offcut,offcut])).toBeNull();
