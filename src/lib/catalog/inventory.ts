@@ -48,7 +48,7 @@ export function parseWorkshop(raw: unknown): Workshop {
           ? item.offcuts.slice(0,300).filter((cut) => cut && [cut.widthMm,cut.heightMm].every(n=>Number.isFinite(n)&&n>0&&n<=10000)).map((cut) => ({widthMm: cut.widthMm, heightMm: cut.heightMm}))
           : []
       })),
-    tools: value.tools.filter((tool): tool is Tool => tools.includes(tool as Tool))
+    tools: value.tools.filter((tool): tool is Tool => (tool === "NONE" || tools.some(value => value === tool)))
   };
 }
 
@@ -66,7 +66,7 @@ export type InventoryReport = {
   missingTools: Tool[];
   ownedLineCount: number;
   buyLineCount: number;
-  /** Everything needed is owned (excluding lines outside the library). */
+  /** Everything needed is confirmed owned; unknown lines are not treated as owned. */
   fullyOwned: boolean;
 };
 
@@ -119,7 +119,7 @@ export function inventoryReport(
     lines,
     missingTools,
     ownedLineCount: relevant.filter((line) => line.status === "OWNED" || line.status === "OFFCUTS_FIT").length,
-    buyLineCount: relevant.filter((line) => line.status === "BUY" || line.status === "PARTIAL" || line.status === "OFFCUTS_SHORT" || line.status === "CHECK_MANUALLY" || line.status === "NOT_IN_LIBRARY").length,
+    buyLineCount: lines.filter((line) => line.status === "BUY" || line.status === "PARTIAL" || line.status === "OFFCUTS_SHORT" || line.status === "CHECK_MANUALLY" || line.status === "NOT_IN_LIBRARY").length,
     fullyOwned: lines.length > 0 && lines.every((line) => line.status === "OWNED" || line.status === "OFFCUTS_FIT")
   };
 }
