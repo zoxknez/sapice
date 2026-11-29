@@ -176,6 +176,13 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Offcut planner independently audits the baseline and combined new-stock/offcut layout, with actual stock coordinates, kerf, margins, quantity and part identities. Empty groups are rejected. No new packing strategy, model geometry, grain or fabrication claim.
 - Exact copy of local-snapshot.ts (Git blob e989c3eac0357f6ecc2aa7a0d9d1cd7fa0362fd1) compiled with strict TypeScript and passed 14 isolated Node assertions using mocked storage. Vitest regressions added but complete repository gate and browser tests remain unexecuted. GitHub DNS failed, pnpm unavailable, Node 22.16.0 rather than declared Node 24. No paid CI retry, no new dependencies or product features.
 
+## Render and export stability maintenance (2026-11-29)
+
+- Existing layered 3D preview retains a complete mesh group while changing layer visibility, selected part, animation stage and exploded offsets. Clipping updates only request a material shader update when the clipping-plane count or face mode changes. Export groups remain independent; partial assembly allocation errors dispose previously created geometry/materials. Model identity/locale changes remount the viewer; a local error boundary isolates render failures from the rest of the model page. No model geometry or new product feature changes. Performance improvement is code-level; GPU/heap benchmarks have not been measured.
+- WebXR startup checks session ownership after asynchronous setup, cancels a late hit-test source and releases resources after session end. Repeated starts are disabled during an active/pending session. Physical device behavior and all browser races remain unverified.
+- Existing CSV downloads and project ZIP files share one defensive encoder: quoted fields, formula-like textual prefixes (including common control and full-width prefixes), explicit UNKNOWN for non-finite numbers. Numeric negatives stay numeric. This reduces formula injection risk, not a universal spreadsheet sandbox. ZIP price bounds align with the existing budget parser.
+- Exact revised safe-csv.ts Git blob 4c131399db5748cf1dd93c9f400d1b0e33695d00 compiled under strict TypeScript and passed 17 isolated Node assertions. Added Vitest CSV and mesh-reuse regressions; full repository gate remains blocked (git ls-remote DNS failure, Node 22.16.0, pnpm missing). Browser, GPU and physical AR tests not run. No additional dependency, external runtime API, paid service or paid CI.
+
 ## Validation language
 
 Every model carries an explicit validation state:
