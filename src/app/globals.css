@@ -3425,3 +3425,58 @@ main:focus { outline: none; }
   .site-header, .model-subnav { position: relative; top: auto; }
   .mobile-nav nav { max-height: calc(100dvh - 90px); }
 }
+
+
+/* Existing catalog and viewer controls remain reachable on a narrow touch screen. */
+.viewer-interactive .viewer-scene { position: absolute; inset: 0; min-width: 0; }
+.compare-tray { position: static; margin: 12px 0 18px; width: auto; max-width: 100%; justify-content: space-between; flex-wrap: wrap; }
+.compare-tray small { white-space: normal; }
+.compare-tray li { max-width: 100%; min-width: 0; }
+.compare-tray li span { min-width: 0; overflow-wrap: anywhere; }
+.compare-card-go {
+  position: relative; z-index: 4; display: block; width: calc(100% - 24px);
+  margin: -6px 12px 14px; min-height: 44px; border: 1px solid var(--line);
+  border-radius: 10px; color: var(--accent-dark); background: var(--surface);
+  font: inherit; font-size: 13px; font-weight: 750; cursor: pointer;
+}
+.compare-scroll:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: -2px; }
+@media screen and (max-width: 640px) {
+  .filter-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 20px; }
+  .filter-bar > * { min-width: 0; max-width: 100%; }
+  .filter-bar .segmented { width: 100%; display: flex; border-radius: 14px; }
+  .filter-bar .segmented button { flex: 1; min-width: 0; min-height: 44px; padding-inline: 6px; font-size: 13px; overflow-wrap: anywhere; }
+  .filter-bar select { min-height: 44px; font-size: 16px; max-width: 100%; }
+  .class-filter .class-chip, .compare-toggle, .compare-tray-go { min-height: 44px; }
+  .compare-tray li button { width: 44px; height: 44px; flex: none; }
+  .compare-panel { scroll-margin-top: 84px; }
+  .viewer.viewer-interactive {
+    display: flex; flex-direction: column; gap: 10px;
+    min-height: 0; height: auto; padding: 10px; overflow: visible;
+  }
+  .viewer-interactive .viewer-scene {
+    position: relative; inset: auto; flex: none; width: 100%;
+    height: clamp(220px, 46dvh, 380px); overflow: hidden; border-radius: 12px;
+  }
+  .viewer-interactive .viewer-toolbar, .viewer-interactive .viewer-angle-control,
+  .viewer-interactive .viewer-rotation-controls, .viewer-interactive .viewer-caption,
+  .viewer-interactive .viewer-badge {
+    position: static; inset: auto; width: auto; max-width: 100%;
+    min-width: 0; margin: 0; box-shadow: none;
+  }
+  .viewer-interactive .viewer-toolbar {
+    order: 1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 4px; border-radius: 12px; padding: 4px;
+  }
+  .viewer-interactive .viewer-toolbar button { min-height: 44px; font-size: 13px; white-space: normal; }
+  .viewer-interactive .viewer-angle-control { order: 2; }
+  .viewer-interactive .viewer-angle-control select { min-height: 44px; font-size: 16px; }
+  .viewer-interactive .viewer-rotation-controls { order: 3; grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .viewer-interactive .viewer-rotation-controls button { width: 100%; min-width: 0; height: 44px; }
+  .viewer-interactive .viewer-caption { order: 4; overflow-wrap: anywhere; }
+  .viewer-interactive .viewer-badge { order: 5; text-align: center; border-radius: 12px; }
+}
+@media print {
+  .compare-card-go { display: none !important; }
+}
+
+.viewer.viewer-failure { display: grid; align-content: center; justify-items: start; gap: 12px; min-height: 220px; height: auto; padding: 20px; overflow-wrap: anywhere; }

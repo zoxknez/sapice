@@ -81,6 +81,11 @@ export function ModelCatalog({
     update({designClasses: selectedClasses.includes(value) ? selectedClasses.filter((item) => item !== value) : [...selectedClasses, value]});
   }
 
+  const showComparison=()=>{
+    const panel=document.getElementById("compare");
+    panel?.scrollIntoView({block:"start"});
+    panel?.focus({preventScroll:true});
+  };
   const name = (entry: CatalogEntry) => (isSr ? entry.nameSr : entry.nameEn);
   const rows: Array<[string, (entry: CatalogEntry) => string]> = [
     [isSr ? "Klasa konstrukcije" : "Design class", (entry) => taxonomyLabel("designClass", entry.designClass, locale)],
@@ -104,21 +109,21 @@ export function ModelCatalog({
 
   return (
     <>
-      <div className="filter-bar" aria-label={isSr ? "Filteri modela" : "Model filters"}>
+      <div className="filter-bar" role="group" aria-label={isSr ? "Filteri modela" : "Model filters"}>
         <label className="catalog-search">
           <span aria-hidden="true">⌕</span>
           <input type="search" value={query} onChange={(event) => update({query: event.target.value.slice(0, 100)})}
             placeholder={isSr ? "Pretražite modele" : "Search models"}
             aria-label={isSr ? "Pretražite modele" : "Search models"} />
         </label>
-        <div className="segmented">
+        <div className="segmented" role="group" aria-label={isSr?"Životinja":"Animal"}>
           {(["all", "cat", "dog"] as const).map((value) => (
             <button type="button" key={value} className={animal === value ? "active" : ""} aria-pressed={animal === value} onClick={() => update({animal: value})}>
               {value === "all" ? (isSr ? "Sve" : "All") : value === "cat" ? (isSr ? "Mačke" : "Cats") : (isSr ? "Psi" : "Dogs")}
             </button>
           ))}
         </div>
-        <div className="segmented">
+        <div className="segmented" role="group" aria-label={isSr?"Grejanje":"Heating"}>
           {(["all", "passive", "heated"] as const).map((value) => (
             <button type="button" key={value} className={heating === value ? "active" : ""} aria-pressed={heating === value} onClick={() => update({heating: value})}>
               {value === "all" ? (isSr ? "Svi tipovi" : "All heating") : value === "heated" ? (isSr ? "Grejani" : "Heated") : (isSr ? "Pasivni" : "Passive")}
@@ -152,6 +157,36 @@ export function ModelCatalog({
         <small>{isSr ? "Klasa opisuje vrstu konstrukcije, ne nivo provere." : "The class describes the kind of construction, not how far it is verified."}</small>
       </div>
 
+      {selected.length > 0 && (
+        <div className="compare-tray" role="region" aria-label={isSr ? "Izbor za poređenje" : "Comparison selection"}>
+          <ul>
+            {selected.map((entry) => (
+              <li key={entry.id}>
+                <span>{name(entry)}</span>
+                <button
+                  type="button"
+                  onClick={() => toggleCompare(entry.slug)}
+                  aria-label={isSr ? `Ukloni ${name(entry)} iz izbora` : `Remove ${name(entry)} from selection`}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+          {selected.length >= 2 ? (
+            <button
+              type="button"
+              className="compare-tray-go"
+              onClick={showComparison}
+            >
+              {isSr ? "Prikaži tabelu" : "View table"} <span aria-hidden="true">↑</span>
+            </button>
+          ) : (
+            <small>{isSr ? "Izaberite još jedan model (do 3)." : "Select one more model (up to 3)."}</small>
+          )}
+        </div>
+      )}
+
       {selected.length >= 2 && (
         <section className="compare-panel" id="compare" aria-labelledby="compare-title" tabIndex={-1}>
           <header>
@@ -163,11 +198,11 @@ export function ModelCatalog({
               {isSr ? "Očisti" : "Clear"}
             </button>
           </header>
-          <div className="compare-scroll">
+          <div className="compare-scroll" tabIndex={0} role="region" aria-label={isSr ? "Tabela poređenja, horizontalno skrolovanje" : "Comparison table, horizontal scrolling"}>
             <table>
               <thead>
                 <tr>
-                  <th>{isSr ? "Osobina" : "Property"}</th>
+                  <th scope="col">{isSr ? "Osobina" : "Property"}</th>
                   {selected.map((entry) => (
                     <th key={entry.id} scope="col">
                       <Link href={{pathname: "/models/[slug]", params: {slug: entry.slug}}}>{name(entry)}</Link>
@@ -178,7 +213,7 @@ export function ModelCatalog({
               <tbody>
                 {rows.map(([label, value]) => (
                   <tr key={label}>
-                    <th>{label}</th>
+                    <th scope="row">{label}</th>
                     {selected.map((entry) => <td key={entry.id}>{value(entry)}</td>)}
                   </tr>
                 ))}
@@ -203,6 +238,7 @@ export function ModelCatalog({
                 <span aria-hidden="true">{selectedForCompare ? "✓" : "+"}</span>
                 {selectedForCompare ? (isSr ? "U poređenju" : "Comparing") : (isSr ? "Uporedi" : "Compare")}
               </button>
+              {selectedForCompare&&selected.length>=2&&<button type="button" className="compare-card-go" onClick={showComparison}>{isSr?"Prikaži tabelu":"View table"}</button>}
             </div>
           );
         })}
@@ -217,39 +253,7 @@ export function ModelCatalog({
         </div>
       )}
 
-      {selected.length > 0 && (
-        <div className="compare-tray" role="region" aria-label={isSr ? "Izbor za poređenje" : "Comparison selection"}>
-          <ul>
-            {selected.map((entry) => (
-              <li key={entry.id}>
-                <span>{name(entry)}</span>
-                <button
-                  type="button"
-                  onClick={() => toggleCompare(entry.slug)}
-                  aria-label={isSr ? `Ukloni ${name(entry)} iz izbora` : `Remove ${name(entry)} from selection`}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-          {selected.length >= 2 ? (
-            <button
-              type="button"
-              className="compare-tray-go"
-              onClick={() => {
-                const panel = document.getElementById("compare");
-                panel?.scrollIntoView({block: "start"});
-                panel?.focus({preventScroll: true});
-              }}
-            >
-              {isSr ? "Prikaži tabelu" : "View table"} <span aria-hidden="true">↑</span>
-            </button>
-          ) : (
-            <small>{isSr ? "Izaberite još jedan model (do 3)." : "Select one more model (up to 3)."}</small>
-          )}
-        </div>
-      )}
+
     </>
   );
 }

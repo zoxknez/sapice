@@ -191,6 +191,13 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Existing responsive Playwright coverage extended to 320px and 430px, additional English routes, short landscape/open menu and expanded tool panels. These are committed regressions, not executed browser results. No full local release gate, physical mobile device test, GPU benchmark or WCAG certification claimed.
 - Previous PR #12 preview initially failed TS18048 because the native WebXR hit-test source may be undefined; explicitly guard that case before use. Corrected preview reached READY before merge. No new module, model geometry, dependency, paid API or paid CI.
 
+## Mobile interaction and viewer maintenance (2026-11-29)
+
+- Catalog comparison selection controls now appear before the model list; selected cards retain a direct action to focus the existing comparison table. Table headers identify row/column scope, and the horizontal scroll region can receive keyboard focus. Both filter groups have explicit accessible names, and targeted mobile controls use 44 px minimum height.
+- Engineered 3D viewer separates canvas and controls on narrow screens; camera controls, view modes, dimensions and instructions no longer overlay the model. Demand rendering, bounded DPR (1–1.5), stable camera arrays and per-mode contact shadow rendering reduce unnecessary render work. No actual GPU, battery or frame-rate benchmark has been measured.
+- An isolated error boundary for the engineered viewer preserves access to the surrounding technical page when rendering fails and permits returning to the static preview.
+- Updated Playwright mobile interaction and viewer regression tests. Full local gate and browser/device execution remain blocked by environment (GitHub DNS resolution failed; Node 22.16.0, pnpm absent). No new model data, dependencies, APIs, services, or paid CI. No WCAG certification or physical validation claimed.
+
 ## Validation language
 
 Every model carries an explicit validation state:

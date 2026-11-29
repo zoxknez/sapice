@@ -32,7 +32,7 @@ function ModeCamera({mode, cameraPreset, maxSpan, inspectionSpan, targetY, defau
   controlsRef: {current: RotatableCameraControls | null};
   onControlsReady: (ready: boolean) => void;
 }) {
-  const {camera, controls} = useThree();
+  const {camera, controls, invalidate} = useThree();
 
   useEffect(() => {
     const rotatable = controls as RotatableCameraControls | null;
@@ -74,7 +74,8 @@ function ModeCamera({mode, cameraPreset, maxSpan, inspectionSpan, targetY, defau
     camera.position.set(...position);
     camera.lookAt(0, targetY, 0);
     (controls as {update?: () => void} | null)?.update?.();
-  }, [camera, cameraPreset, controls, defaultPosition, inspectionSpan, maxSpan, mode, targetY]);
+    invalidate();
+  }, [camera, cameraPreset, controls, defaultPosition, inspectionSpan, maxSpan, mode, targetY, invalidate]);
 
   return null;
 }
@@ -727,12 +728,12 @@ export function ShelterViewer({
   const heightM = (model.dimensions.frontHeightMm + model.dimensions.groundClearanceMm) / 1000;
   const maxSpan = Math.max(widthM, depthM, heightM);
   const inspectionSpan = Math.max(widthM, depthM + heightM * 0.65);
-  const cameraPosition: [number, number, number] = [
+  const cameraPosition = useMemo<[number, number, number]>(()=>[
     maxSpan * 1.7,
     Math.max(1.15, heightM * 1.65),
     -maxSpan * 2.2
-  ];
-  const orbitTarget: [number, number, number] = [0, heightM * 0.43, 0];
+  ],[maxSpan,heightM]);
+  const orbitTarget=useMemo<[number,number,number]>(()=>[0,heightM*0.43,0],[heightM]);
   const adjustCamera = (azimuth: number, polar: number) => {
     const controls = orbitControls.current;
     if (!controls) return;
@@ -744,15 +745,16 @@ export function ShelterViewer({
   };
 
   return (
-    <div className="viewer" role="group" aria-label={`${locale === "sr" ? "3D prikaz" : "3D preview"}: ${modelName(model, locale)}`}>
-      <Canvas camera={{position: cameraPosition, fov: 35}} dpr={[1, 1.75]} shadows aria-hidden="true">
+    <div className="viewer viewer-interactive" role="group" aria-label={`${locale === "sr" ? "3D prikaz" : "3D preview"}: ${modelName(model, locale)}`}>
+      <div className="viewer-scene">
+      <Canvas camera={{position: cameraPosition, fov: 35}} dpr={[1, 1.5]} frameloop="demand" shadows aria-hidden="true">
         <color attach="background" args={["#e9e4d9"]} />
         <hemisphereLight args={["#fff8eb", "#a49b8e", 2]} />
         <directionalLight position={[-3, 7, -5]} intensity={2.8} castShadow shadow-mapSize={[1024, 1024]} />
         <directionalLight position={[4, 3, 5]} intensity={0.8} />
         <Shelter compiled={compiled} mode={mode} />
         <ModeCamera mode={mode} cameraPreset={cameraPreset} maxSpan={maxSpan} inspectionSpan={inspectionSpan} targetY={orbitTarget[1]} defaultPosition={cameraPosition} controlsRef={orbitControls} onControlsReady={setCameraControlsReady} />
-        <ContactShadows position={[0, -0.015, 0]} opacity={0.3} scale={maxSpan * 3} blur={2.2} far={maxSpan * 2} />
+        <ContactShadows key={mode} frames={1} position={[0, -0.015, 0]} opacity={0.3} scale={maxSpan * 3} blur={2.2} far={maxSpan * 2} />
         <OrbitControls
           makeDefault
           enablePan={false}
@@ -762,6 +764,7 @@ export function ShelterViewer({
           maxPolarAngle={Math.PI * 0.48}
         />
       </Canvas>
+      </div>
 
       <div className="viewer-toolbar" role="group" aria-label={locale === "sr" ? "Kontrole 3D prikaza" : "3D view controls"}>
         {([
@@ -852,8 +855,8 @@ export function ShelterViewer({
         </small>}
       </div>
       <div className="viewer-badge">{locale === "sr"
-        ? "Prevuci ili koristi strelice za ugao · točkić za uvećanje"
-        : "Drag or use arrows to adjust angle · scroll to zoom"}</div>
+        ? "Prevuci ili koristi strelice za ugao · dva prsta ili točkić za uvećanje"
+        : "Drag or use arrows to adjust angle · pinch or scroll to zoom"}</div>
     </div>
   );
 }

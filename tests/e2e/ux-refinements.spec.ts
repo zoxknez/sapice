@@ -60,3 +60,21 @@ test("Serbian model page does not leak English status vocabulary", async ({page}
     }
   }
 });
+
+
+test("comparison actions remain reachable from selected mobile cards",async({page})=>{
+  await page.setViewportSize({width:320,height:740});
+  await page.goto("/sr/modeli");
+  const toggles=page.locator(".compare-toggle");
+  await toggles.nth(0).click();
+  await toggles.nth(1).click();
+  const tray=page.locator(".compare-tray"),grid=page.locator(".model-grid");
+  expect((await tray.boundingBox())!.y).toBeLessThan((await grid.boundingBox())!.y);
+  await page.locator(".compare-card-go").last().click();
+  await expect(page.locator("#compare")).toBeFocused();
+  const scroll=page.getByRole("region",{name:"Tabela poređenja, horizontalno skrolovanje"});
+  await scroll.focus();
+  await expect(scroll).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+  await expect(page.getByRole("group",{name:"Grejanje"})).toBeVisible();
+});
