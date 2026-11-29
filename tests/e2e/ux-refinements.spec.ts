@@ -78,3 +78,18 @@ test("comparison actions remain reachable from selected mobile cards",async({pag
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
   await expect(page.getByRole("group",{name:"Grejanje"})).toBeVisible();
 });
+
+
+test("catalog thumbnail gradient IDs are unique and survive filtering",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto("/sr/modeli");
+ const unique=()=>page.locator(".model-thumbnail defs [id]").evaluateAll(nodes=>nodes.length===new Set(nodes.map(node=>node.id)).size);
+ expect(await unique()).toBe(true);
+ const query=page.getByRole("searchbox",{name:"Pretražite modele"});
+ await query.fill("nordic");
+ await expect.poll(()=>page.locator(".catalog-model").count()).toBeGreaterThan(0);
+ expect(await unique()).toBe(true);
+ await query.clear();
+ await expect.poll(()=>page.locator(".catalog-model").count()).toBe(74);
+ expect(await unique()).toBe(true);
+});

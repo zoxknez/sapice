@@ -5,6 +5,7 @@ import {shelterModels} from "@/data/models";
 import {ModelCatalog} from "@/components/model-catalog";
 import {localizedMetadata} from "@/lib/seo";
 import {modelComparisonSummaryMap} from "@/lib/catalog-summary";
+import {catalogDisplayEntry} from "@/lib/catalog/display-entry";
 import {catalogEntries} from "@/lib/catalog/entries";
 import {
   defaultCatalogUrlState,
@@ -62,7 +63,7 @@ export default async function ModelsPage({
         <h1>{t("title")}</h1>
         <p className="page-lead">{t("lead")}</p>
         <ModelCatalog
-          entries={entries}
+          entries={entries.map(catalogDisplayEntry)}
           engineeredThumbnails={engineeredThumbnails}
           locale={locale}
           initialState={initialState}

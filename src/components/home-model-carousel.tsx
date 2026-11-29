@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useMemo, useState, type FocusEvent} from "react";
+import {useEffect, useMemo, useRef, useState, type FocusEvent} from "react";
 import {Link} from "@/i18n/navigation";
 import type {AppLocale} from "@/i18n/routing";
 import type {CatalogEntry} from "@/lib/catalog/entries";
@@ -25,6 +25,20 @@ export function HomeModelCarousel({models, locale}: {
   const [isHovered, setIsHovered] = useState(false);
   const [hasFocus, setHasFocus] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const showcase=useRef<HTMLElement>(null);
+  const [inViewport,setInViewport]=useState(false);
+  const [documentVisible,setDocumentVisible]=useState(false);
+  useEffect(()=>{
+    const sync=()=>setDocumentVisible(document.visibilityState==="visible");
+    sync();document.addEventListener("visibilitychange",sync);
+    const target=showcase.current;
+    let observer:IntersectionObserver|undefined;
+    if(target&&typeof IntersectionObserver!=="undefined"){
+      observer=new IntersectionObserver(entries=>setInViewport(entries.some(entry=>entry.isIntersecting)),{threshold:0});
+      observer.observe(target);
+    }else setInViewport(true);
+    return()=>{observer?.disconnect();document.removeEventListener("visibilitychange",sync);};
+  },[]);
 
   const visibleModels = useMemo(() => {
     if (models.length === 0) return [];
@@ -34,7 +48,7 @@ export function HomeModelCarousel({models, locale}: {
   }, [currentPage, models]);
 
   const rotationRequested = rotationEnabled && (!prefersReducedMotion || manualMotionOverride);
-  const shouldRotate = motionPreferenceReady && rotationRequested && !isHovered && !hasFocus && pageCount > 1;
+  const shouldRotate = motionPreferenceReady && documentVisible && inViewport && rotationRequested && !isHovered && !hasFocus && pageCount > 1;
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -75,6 +89,7 @@ export function HomeModelCarousel({models, locale}: {
   return (
     <section
       className="hero-showcase"
+      ref={showcase}
       aria-label={locale === "sr" ? "Izbor modela" : "Model selection"}
       aria-roledescription={locale === "sr" ? "karusel" : "carousel"}
       onMouseEnter={() => setIsHovered(true)}
@@ -97,6 +112,7 @@ export function HomeModelCarousel({models, locale}: {
               href={{pathname: "/models/[slug]", params: {slug: model.slug}}}
               locale={locale}
               className="hero-model-card"
+              prefetch={false}
               aria-label={`${name}, ${dimensions}`}
               style={{animationDelay: `${index * 55}ms`}}
             >

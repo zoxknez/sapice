@@ -213,6 +213,13 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Vault download/delete checks current archive metadata within the same IndexedDB transaction; unreadable metadata is reported. No change to existing archive schema.
 - Added core backup and service worker regression tests. Six isolated assertions passed against the exact fetched public/sw.js Git blob 8601daa3723589c3ba75727c83b46f7c867acb6e with mocked fetch, CacheStorage and URL/Response. Full repository tests, browser IndexedDB and device checks remain unexecuted (GitHub DNS failure, pnpm absent, Node 22.16.0 rather than declared Node 24). No new product module, dependency, service, paid API or paid CI.
 
+## Catalog loading and rendering maintenance (2026-11-29)
+
+- Existing catalog sends a display-only projection of catalog entries to the browser, preserving fields needed for cards, filters and comparison; material line items, source lists and other unused row fields remain on the server. Other tools still use the full catalog. No model geometry or validation-state changes.
+- Memoized catalog cards and a reusable localized search index reduce repeated work during filter and comparison changes. Catalog and home carousel model links disable automatic route prefetch; opening a model still works normally. Home carousel rotation pauses outside the viewport or in a hidden browser tab.
+- SVG thumbnail gradient IDs are scoped to individual rendered instances to avoid duplicate IDs across repeated cards. Added full-catalog projection and browser filtering regressions.
+- 31 isolated assertions passed against the exact fetched projection function (Git blob 2b10a071344a96931c69b2b8db9daf683070a410, TypeScript syntax removed for execution) with a synthetic fixture. Full catalog unit tests, browser tests, bundle transfer and device performance measurements remain unexecuted. Local release gate remains unavailable (DNS resolution failure, missing pnpm, Node 22.16.0 instead of declared Node 24). No measured performance percentage, new dependencies, new product modules or paid services.
+
 ## Validation language
 
 Every model carries an explicit validation state:

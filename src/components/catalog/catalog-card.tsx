@@ -1,6 +1,7 @@
 import type {AppLocale} from "@/i18n/routing";
 import {Link} from "@/i18n/navigation";
-import type {CatalogEntry} from "@/lib/catalog/entries";
+import {memo} from "react";
+import type {CatalogDisplayEntry} from "@/lib/catalog/display-entry";
 import {taxonomyLabel} from "@/lib/catalog/taxonomy-core";
 import {animalSizeClassLabel} from "@/lib/model-labels";
 import {ModelThumbnail} from "@/components/model-thumbnail";
@@ -17,21 +18,21 @@ export function formatBuildTime([min, max]: [number, number]) {
   return `${fmt(min)}–${fmt(max)}`;
 }
 
-export function insulationLabel(entry: Pick<CatalogEntry, "insulation">, locale: AppLocale) {
+export function insulationLabel(entry: Pick<CatalogDisplayEntry, "insulation">, locale: AppLocale) {
   if (!entry.insulation) return locale === "sr" ? "bez izolacije" : "no insulation";
   const id = entry.insulation.materialId;
   const short = id === "eps-shipping-box" ? "EPS" : id.toUpperCase();
   return `${short} ${entry.insulation.thicknessMm} mm`;
 }
 
-export function toolsLabel(entry: Pick<CatalogEntry, "tools">, locale: AppLocale) {
+export function toolsLabel(entry: Pick<CatalogDisplayEntry, "tools">, locale: AppLocale) {
   const tools = entry.tools.filter((tool) => tool !== "WORKSHOP");
   if (!tools.length || tools.every((tool) => tool === "NONE")) return taxonomyLabel("tool", "NONE", locale);
   const labels = tools.filter((tool) => tool !== "NONE").map((tool) => taxonomyLabel("tool", tool, locale));
   return labels.length > 2 ? `${labels.slice(0, 2).join(", ")} +${labels.length - 2}` : labels.join(", ");
 }
 
-export function CatalogCard({entry, locale, engineered}: {entry: CatalogEntry; locale: AppLocale; engineered?: EngineeredThumbnailData}) {
+export const CatalogCard=memo(function CatalogCard({entry, locale, engineered}: {entry: CatalogDisplayEntry; locale: AppLocale; engineered?: EngineeredThumbnailData}) {
   const isSr = locale === "sr";
   const name = isSr ? entry.nameSr : entry.nameEn;
   const coverageCount = entry.coverage.length;
@@ -65,7 +66,7 @@ export function CatalogCard({entry, locale, engineered}: {entry: CatalogEntry; l
         </div>
         <div className="card-footer">
           <ValidationSeal state={entry.validationState} locale={locale} />
-          <Link href={{pathname: "/models/[slug]", params: {slug: entry.slug}}} className="text-link card-link">
+          <Link href={{pathname: "/models/[slug]", params: {slug: entry.slug}}} prefetch={false} className="text-link card-link">
             {isSr ? "Detalji" : "Details"}
             <span className="sr-only">: {name}</span>
             <span aria-hidden="true">→</span>
@@ -74,4 +75,4 @@ export function CatalogCard({entry, locale, engineered}: {entry: CatalogEntry; l
       </div>
     </article>
   );
-}
+});
