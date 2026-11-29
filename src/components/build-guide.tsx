@@ -3,9 +3,12 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import type {BuildStep} from "@/lib/compiler";
 import type {AppLocale} from "@/i18n/routing";
+import {useLocalDraft} from "@/lib/use-local-draft";
 import {modelBuildStepCopy} from "@/lib/model-presentation";
 
-export function BuildGuide({
+type BuildGuideProps={modelId:string;planFingerprint:string;steps:BuildStep[];locale:AppLocale};
+export function BuildGuide(props:BuildGuideProps){return <BuildGuideBody key={props.modelId+":"+props.planFingerprint} {...props}/>;}
+function BuildGuideBody({
   modelId,
   planFingerprint,
   steps,
@@ -18,36 +21,12 @@ export function BuildGuide({
 }) {
   const isSr = locale === "sr";
   const storageKey = `sapice:build:${modelId}:${planFingerprint}`;
-  const [completed, setCompleted] = useState<string[]>([]);
+  const {value:completed,status,update:setCompleted}=useLocalDraft<string[]>(storageKey,()=>[],input=>Array.isArray(input)&&input.every(v=>typeof v==="string"&&steps.some(step=>step.id===v))?[...new Set(input as string[])]:null);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
-  const [ready, setReady] = useState(false);
+
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      const raw = window.localStorage.getItem(storageKey);
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            setCompleted(parsed.filter((value): value is string => typeof value === "string"));
-          }
-        } catch {
-          // Invalid local progress is ignored.
-        }
-      }
-      setReady(true);
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [storageKey]);
-
-  useEffect(() => {
-    if (!ready) return;
-    window.localStorage.setItem(storageKey, JSON.stringify(completed));
-  }, [completed, ready, storageKey]);
 
   const closeFocusMode = useCallback(() => {
     setFocusIndex(null);
@@ -67,7 +46,10 @@ export function BuildGuide({
 
   useEffect(() => {
     if (!focusModeOpen) return;
+    const previous=document.body.style.overflow;
+    document.body.style.overflow="hidden";
     closeButtonRef.current?.focus();
+    return()=>{document.body.style.overflow=previous;};
   }, [focusModeOpen]);
 
   useEffect(() => {
@@ -139,11 +121,12 @@ export function BuildGuide({
         >
           <span style={{width: `${progress}%`}} />
         </div>
-        <button type="button" onClick={() => openFocusMode(0)} disabled={steps.length === 0}>
+        <button type="button" onClick={() => openFocusMode(Math.max(0,steps.findIndex(step=>!completeSet.has(step.id))))} disabled={steps.length === 0}>
           {isSr ? "Režim izrade" : "Build mode"}
         </button>
       </div>
 
+      {status!=="READY"&&status!=="LOADING"&&<p role="status" className="warn-text">{isSr?"Napredak nije sačuvan lokalno. Prethodni zapis neće biti prepisan bez učitavanja sveže kopije.":"Progress is not saved locally. The previous record will not be overwritten without reloading a fresh copy."}</p>}
       <ol className="build-steps interactive">
         {steps.map((step, index) => {
           const done = completeSet.has(step.id);
@@ -159,6 +142,7 @@ export function BuildGuide({
                     ? `${done ? "Označi kao nezavršeno" : "Označi kao završeno"}: ${copy.title}`
                     : `${done ? "Mark incomplete" : "Mark complete"}: ${copy.title}`
                 }
+                disabled={status==="LOADING"}
                 onClick={() => toggle(step.id)}
               >
                 {done ? "✓" : String(index + 1).padStart(2, "0")}
@@ -176,7 +160,7 @@ export function BuildGuide({
       </ol>
 
       {focused && focusedCopy && focusIndex !== null && (
-        <div ref={dialogRef} className="build-focus" role="dialog" aria-modal="true" aria-labelledby="build-focus-title">
+        <div ref={dialogRef} className="build-focus" role="dialog" tabIndex={-1} aria-modal="true" aria-labelledby="build-focus-title">
           <div className="build-focus-card">
             <header>
               <div>
@@ -197,10 +181,12 @@ export function BuildGuide({
             </header>
 
             <p>{focusedCopy.detail}</p>
+            {status!=="READY"&&status!=="LOADING"&&<p role="status">{isSr?"Izmene nisu sačuvane lokalno.":"Changes are not saved locally."}</p>}
 
             <label className="focus-complete">
               <input
                 type="checkbox"
+                disabled={status==="LOADING"}
                 checked={completeSet.has(focused.id)}
                 onChange={() => toggle(focused.id)}
               />
