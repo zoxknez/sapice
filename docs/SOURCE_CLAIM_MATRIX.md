@@ -202,6 +202,13 @@ Source snapshots are examples, not live quotes; confirm VAT, availability, exact
 - Three.js material clipping and renderer documentation: https://threejs.org/docs/pages/Material.html and https://threejs.org/docs/pages/WebGLRenderer.html. World-space clipping planes affect visualization only, do not generate closed section solids or modify exports. Oriented bounding box diagnostics use the existing Three.js OBB addon and nominal tolerance, not full solid/triangle intersections.
 - Local UUID registry and inspection dates are user records, not public tracking, live synchronization, validated prototype evidence or automatic maintenance notifications.
 
+## Offline field inspection and timber schematic (2026-11-29)
+
+- MDN Barcode Detection API: https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector and https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector/detect — limited browser availability, secure context and native image decoding. File selection is explicit, no live camera permission or remote upload. Payload validation and bounds are project decisions, not scanner accuracy guarantees.
+- MDN service workers: https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers — standalone cache seeding and offline retrieval depend on worker activation and browser retention. Registry read-only page uses same-origin localStorage; no network sync.
+- Timber overlay uses existing compiler linear part IDs, profiles and lengths. Positions are labelled schematic assumptions, not authoritative geometry or joint design. No physical placement verification.
+- For rectangular extrusions without holes, oriented bounds coincide with the rendered solid before tolerance shrink; other shapes remain bounding candidates. No general triangle/solid collision or structural certification.
+
 ## Claims Šapice deliberately does not make
 
 - No "safe to X °C" rating for any model, practical or engineered.

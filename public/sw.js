@@ -1,10 +1,11 @@
-const CACHE_VERSION = "sapice-v6";
+const CACHE_VERSION = "sapice-v7";
 const STATIC_CACHE = `${CACHE_VERSION}:static`;
 const PAGE_CACHE = `${CACHE_VERSION}:pages`;
 const STATIC_SEED = [
   "/sr","/en","/sr/offline","/en/offline","/sr/hitno","/en/emergency",
   "/manifest-sr.webmanifest","/manifest-en.webmanifest","/icon.svg","/icon-192.png","/icon-512.png","/icon-maskable-512.png"
 ];
+const OFFLINE_REQUIRED = ["/sr/offline","/en/offline","/offline-vault.html","/offline-vault.js","/offline-inspection.html","/offline-inspection.js"];
 const publicPage = (url) => /^\/(sr|en)(\/|$)/.test(url.pathname) && !url.search;
 const cacheable = (response) => response.ok && !response.redirected &&
   response.status === 200 && !/\b(no-store|private)\b/i.test(response.headers.get("cache-control") || "") &&
@@ -14,7 +15,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(STATIC_CACHE);
     // Offline fallbacks are required; optional assets must not prevent installation.
-    await cache.addAll(["/sr/offline","/en/offline","/offline-vault.html","/offline-vault.js"]);
+    await cache.addAll(OFFLINE_REQUIRED);
     await Promise.allSettled(STATIC_SEED.filter(path=>!path.endsWith("/offline")).map(async path=>{
       const response=await fetch(path,{cache:"reload"});
       if(cacheable(response))await cache.put(path,response);
@@ -39,7 +40,8 @@ async function store(cacheName,request,response,maxEntries){
     await cache.delete(request);
     await cache.put(request,response);
     const keys=await cache.keys();
-    for(const key of keys.slice(0,Math.max(0,keys.length-maxEntries)))await cache.delete(key);
+    const evictable=keys.filter(key=>cacheName!==STATIC_CACHE||!OFFLINE_REQUIRED.includes(new URL(key.url).pathname));
+    for(const key of evictable.slice(0,Math.max(0,keys.length-maxEntries)))await cache.delete(key);
   }catch{/* storage quota or unsupported response: keep network response usable */}
 }
 
@@ -49,7 +51,7 @@ self.addEventListener("fetch",(event)=>{
   const url=new URL(request.url);
   if(url.origin!==self.location.origin||url.pathname.startsWith("/api/")||request.headers.has("authorization")||request.headers.has("range"))return;
   // The standalone vault is seeded with the worker and needs no Next runtime.
-  if(!url.search && ["/offline-vault.html","/offline-vault.js"].includes(url.pathname)){
+  if(!url.search && ["/offline-vault.html","/offline-vault.js","/offline-inspection.html","/offline-inspection.js"].includes(url.pathname)){
     event.respondWith((async()=>{
       const cache=await caches.open(STATIC_CACHE);
       const saved=await cache.match(request);

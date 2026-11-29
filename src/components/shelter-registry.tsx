@@ -4,6 +4,7 @@ import type {AppLocale} from "@/i18n/routing";
 import type {CatalogEntry} from "@/lib/catalog/entries";
 import {emptyRegistry,parseRegistry,registryKey,findShelter,type ShelterRegistry,type ShelterRecord} from "@/lib/catalog/shelter-registry";
 import {shelterPayload,shelterQr,shelterQrSvg} from "@/lib/catalog/shelter-qr";
+import {readShelterQr} from "@/lib/catalog/shelter-qr-reader";
 import {dateStatus,kinds} from "@/lib/catalog/local-projects";
 const localDate=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 function download(name:string,data:string,type:string){
@@ -13,6 +14,7 @@ export function ShelterRegistryBoard({entries,locale}:{entries:CatalogEntry[];lo
  const sr=locale==="sr";
  const [registry,setRegistry]=useState(emptyRegistry),[ready,setReady]=useState(false),[notice,setNotice]=useState("");
  const [name,setName]=useState(""),[slug,setSlug]=useState(entries[0]?.slug??""),[query,setQuery]=useState(""),[selected,setSelected]=useState("");
+ const [scanning,setScanning]=useState(false);
  const [note,setNote]=useState(""),[kind,setKind]=useState<ShelterRecord["logs"][number]["kind"]>("INSPECTION"),[pending,setPending]=useState<ShelterRegistry|null>(null);
  useEffect(()=>{const timer=setTimeout(()=>{try{const raw=localStorage.getItem(registryKey);const value=raw?parseRegistry(JSON.parse(raw)):emptyRegistry;if(!value)throw Error("invalid");setRegistry(value);setReady(true);}catch{setNotice(sr?"Lokalni registar nije čitljiv; neće biti prepisan.":"Local registry unreadable; it will not be overwritten.");}},0);return()=>clearTimeout(timer);},[sr]);
  function save(next:ShelterRegistry){const checked=parseRegistry(next);if(!ready||!checked){setNotice(sr?"Neispravan zapis ili ograničenje registra.":"Invalid record or registry limit.");return false;}try{localStorage.setItem(registryKey,JSON.stringify(checked));setRegistry(checked);setNotice(sr?"Sačuvano lokalno.":"Saved locally.");return true;}catch{setNotice(sr?"Čuvanje nije uspelo.":"Saving failed.");return false;}}
@@ -28,6 +30,17 @@ export function ShelterRegistryBoard({entries,locale}:{entries:CatalogEntry[];lo
    <button type="button" disabled={!entry||!name.trim()||registry.shelters.length>=250} onClick={()=>{if(!entry)return;const id=crypto.randomUUID();if(save({...registry,shelters:[...registry.shelters,{id,slug:entry.slug,fingerprint:entry.planFingerprint,name:name.trim(),site:"",createdOn:localDate(),nextCheck:"",state:"BUILT",logs:[]}]})){setSelected(id);setName("");setNote("");}}}>{sr?"Evidentiraj izrađeno sklonište":"Register built shelter"}</button>
    <label><span>{sr?"Pronađi po QR tekstu ili ID-u":"Find by QR text or ID"}</span><input maxLength={80} value={query} onChange={e=>setQuery(e.target.value)}/></label>
    <button type="button" onClick={()=>{const found=findShelter(registry,query);if(found){setSelected(found.id);setNote("");setNotice(sr?"Sklonište pronađeno.":"Shelter found.");}else setNotice(sr?"Nije pronađeno u ovom registru.":"Not found in this registry.");}}>{sr?"Pronađi":"Find"}</button>
+   <label><span>{sr?"Pročitaj QR sa fotografije (PNG/JPEG/WebP)":"Read QR from a photo (PNG/JPEG/WebP)"}</span><input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" disabled={scanning} onChange={async e=>{
+     const file=e.target.files?.[0];e.target.value="";if(!file)return;
+     setScanning(true);
+     try{
+       const result=await readShelterQr(file);
+       if(result.status==="OK"){setQuery(result.payload);const found=findShelter(registry,result.payload);if(found){setSelected(found.id);setNote("");setNotice(sr?"Sklonište pronađeno.":"Shelter found.");}else setNotice(sr?"QR pročitan, ali ID nije u ovom registru.":"QR read, but ID is not in this registry.");}
+       else setNotice(result.status==="UNSUPPORTED"?(sr?"Pregledač ne podržava lokalno čitanje QR-a. Unesite tekst ručno.":"Browser does not support local QR reading. Enter text manually."):(sr?"Nije pronađen jedan važeći QR identifikator. Proverite fotografiju.":"No single valid shelter QR identifier found. Check the photo."));
+     }finally{setScanning(false);}
+   }}/></label>
+   <p>{sr?"Fotografija se obrađuje lokalno. Podrška zavisi od pregledača; ručni unos je uvek dostupan.":"Photo is processed locally. Browser support varies; manual entry is always available."}</p>
+   <p><a href="/offline-inspection.html">{sr?"Otvori offline pregled registra":"Open offline registry inspection view"}</a></p>
    <label><span>{sr?"Sačuvana skloništa":"Saved shelters"} ({registry.shelters.length}/250)</span><select value={selected} onChange={e=>{setSelected(e.target.value);setNote("");}}><option value="">—</option>{registry.shelters.map(s=><option value={s.id} key={s.id}>{s.name} · {s.id.slice(0,8)}</option>)}</select></label>
    {item&&<div key={item.id}>
     <h3>{item.name}</h3><p><code>{shelterPayload(item.id)}</code></p><p>{item.slug} · {item.fingerprint} {current?.planFingerprint!==item.fingerprint&&(sr?" · druga verzija ili model nedostaje":" · different version or missing model")}</p>

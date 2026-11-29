@@ -143,6 +143,16 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - AABB overlap candidates refined using oriented bounding boxes (OBB) with nominal 1 mm tolerance. Counts are diagnostic bounding-volume candidates, not exact intersections of solids, watertightness or fabrication verification. Rotated roof/panel boxes and openings can still yield false positives; small overlaps may be omitted by tolerance.
 - Added regression tests for QR reference matrix, local registry identity/date validation and OBB subset/finite bounds. Full repository release gate and browser/device checks remain unexecuted in this environment. No new runtime API, service, dependencies, server database or paid CI.
 
+## Offline field inspection and timber schematic (2026-11-29)
+
+- Registry QR image import: native browser BarcodeDetector where available, local PNG/JPEG/WebP photo selection (mobile file picker may offer camera capture), max 8 MB file and 25 million decoded pixels. Accepts one distinct SAPICE UUID only, never follows URLs, and does not grant application live camera access. Manual QR text entry remains available. Existing permission policy is unchanged.
+- Standalone same-origin offline inspection page reads the validated local registry without Next.js hydration; searches ID/name, filters active due or unscheduled inspections, lists notes and exports a copy. Read-only, not offline editing or a full offline app. Service worker v7 seeds the page and JS and protects mandatory offline resources from ordinary cache eviction. Prior successful online worker activation and retained browser storage required.
+- Core JSON backup includes the individual shelter registry; old backups without that optional category remain compatible. IndexedDB archives remain separate.
+- Optional timber overlay uses compiler-listed lengths and profiles for corner battens and timber raising supports. Placements are schematic, insulation interference unresolved, no joints or fastener placement. Excluded from canonical geometry, mesh exports and collision diagnostics. Hardware is still BOM-only.
+- AABB/OBB report separately identifies intersecting modelled solid rectangular panel volumes (nominal tolerance) from approximate candidates for openings or sloped shapes. Not a general mesh collision or fabrication check.
+- Isolated QR payload module copy (import adjusted locally) compiled with strict TypeScript and passed 8 Node assertions, including unsupported browser fallback. New Vitest and Playwright regressions committed but not executed against the full repository. Node 22, missing pnpm and blocked DNS remain local release-gate blockers. Native camera picker/QR recognition, browser offline behavior, 3D and physical validation remain unverified.
+- No new dependency, external runtime API, paid service, account or server database.
+
 ## Validation language
 
 Every model carries an explicit validation state:
