@@ -260,8 +260,8 @@ export function BudgetBuilder({
         </div>
         <p className="metric-disclaimer">
           {isSr
-            ? "Iznosi su zbir vaših cena puta količine iz modela. Dostava, alat, rad i porezi nisu uključeni. Proverite format ploče. Zalihe ploča bez evidentirane debljine ne oduzimaju se automatski; unesite tačne cene novih ploča. Promena valute briše aktivne cene; prethodno sačuvajte regionalni profil. Ako je materijal već vaš, njegova cena se ne dodaje kupovini, ali se prikazuje odvojeno."
-            : "Amounts are your prices times the model quantities. Delivery, tools, labour and taxes are not included. Verify sheet format. Stock without recorded thickness is not automatically deducted; enter exact new sheet prices. Changing currency clears active prices; save a regional profile first. Material you already own is not added to the purchase but is shown separately."}
+            ? "Iznosi su zbir vaših cena puta količine iz modela. Dostava, alat, rad i porezi nisu uključeni. Proverite format ploče. Zalihe punih ploča oduzimaju se samo ako odgovaraju debljina i format u Mojoj radionici; ostaci se proveravaju odvojeno. Za prodaju na pakovanje proverite minimalnu količinu kod dobavljača. Promena valute briše aktivne cene; prethodno sačuvajte regionalni profil. Ako je materijal već vaš, njegova cena se ne dodaje kupovini, ali se prikazuje odvojeno."
+            : "Amounts are your prices times the model quantities. Delivery, tools, labour and taxes are not included. Verify sheet format. Full sheets are deducted only when their thickness and format match My workshop; offcuts are checked separately. Verify minimum order quantities for packaged products. Changing currency clears active prices; save a regional profile first. Material you already own is not added to the purchase but is shown separately."}
         </p>
       </section>
     </div>
