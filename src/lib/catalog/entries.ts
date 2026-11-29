@@ -25,6 +25,7 @@ export type RequiredMaterial = {
   materialId: string | null;
   /** Price identity includes thickness for sheet stock and a unique product key for unmapped items. */
   priceKey?: string;
+  stock?: {thicknessMm: number; widthMm: number; heightMm: number};
   labelSr: string;
   labelEn: string;
   quantity: number;
@@ -168,6 +169,7 @@ export function engineeredEntry(model: ShelterModel): CatalogEntry {
     requiredMaterials: lines.map((line) => ({
       materialId: engineeredLineMaterial[line.id] ?? null,
       priceKey: line.id === "plywood-12-sheet" ? "plywood-exterior:12:SHEET" : line.id === "plywood-9-sheet" ? "plywood-interior:9:SHEET" : line.id === "xps-board" ? `xps:${assemblyInsulationMm(compiled.assemblies.wall)}:SHEET` : engineeredLineMaterial[line.id] ? engineeredLineMaterial[line.id] + ":" + engineeredUnit[line.unit] : "engineered:" + line.id + ":" + engineeredUnit[line.unit],
+      ...(line.id === "plywood-12-sheet" ? {stock: {thicknessMm: 12, widthMm: 2500, heightMm: 1250}} : line.id === "plywood-9-sheet" ? {stock: {thicknessMm: 9, widthMm: 2500, heightMm: 1250}} : line.id === "xps-board" ? {stock: {thicknessMm: assemblyInsulationMm(compiled.assemblies.wall), widthMm: 1250, heightMm: 600}} : {}),
       labelSr: costLineCopy(line, "sr").label,
       labelEn: line.labelEn,
       quantity: line.quantity,
@@ -246,6 +248,10 @@ export function practicalEntry(model: PracticalModel): CatalogEntry {
     requiredMaterials: compiled.bom.map((line) => ({
       materialId: line.materialId,
       priceKey: line.unit === "SHEET" && line.id.startsWith("sheets-") ? line.materialId + ":" + line.id.slice(("sheets-" + line.materialId + "-").length) + ":SHEET" : line.materialId + ":" + line.unit,
+      ...(line.unit === "SHEET" && line.id.startsWith("sheets-") ? (() => {
+        const group = compiled.nesting.find((g) => line.id === `sheets-${g.materialId}-${g.thicknessMm}`);
+        return group ? {stock: {thicknessMm: group.thicknessMm, widthMm: group.stockWidthMm, heightMm: group.stockHeightMm}} : {};
+      })() : {}),
       labelSr: materialLibrary[line.materialId].nameSr + (line.unit === "SHEET" && line.id.startsWith("sheets-") ? " · " + line.id.slice(("sheets-" + line.materialId + "-").length) + " mm" : ""),
       labelEn: materialLibrary[line.materialId].nameEn + (line.unit === "SHEET" && line.id.startsWith("sheets-") ? " · " + line.id.slice(("sheets-" + line.materialId + "-").length) + " mm" : ""),
       quantity: line.quantity,
