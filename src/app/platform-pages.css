@@ -508,3 +508,8 @@
   .budget-figures, .retrofit-dims { grid-template-columns: minmax(0, 1fr); }
   .budget-panel .budget-panel { padding: 8px; }
 }
+
+.practical-preview-canvas { height: 360px; min-width: 0; max-width: 100%; }
+@media screen and (max-width: 640px) {
+  .practical-preview-canvas { height: clamp(220px, 46dvh, 360px); }
+}
