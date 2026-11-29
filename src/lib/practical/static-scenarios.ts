@@ -10,7 +10,7 @@ export function beamScenario(p:{spanMm:number;widthMm:number;heightMm:number;ela
   const deflectionMm=5*q*L**4/(384*E*inertiaMm4);
   const bendingStressMpa=bendingMomentNmm/sectionMm3;
   const supportReactionN=q*L/2;
-  if(![inertiaMm4,sectionMm3,bendingMomentNmm,deflectionMm,bendingStressMpa,supportReactionN].every(Number.isFinite))return null;
+  if(inertiaMm4<=0||sectionMm3<=0||![inertiaMm4,sectionMm3,bendingMomentNmm,deflectionMm,bendingStressMpa,supportReactionN].every(Number.isFinite))return null;
   return {inertiaMm4,sectionMm3,bendingMomentNmm,deflectionMm,bendingStressMpa,supportReactionN};
 }
 /** Static moments about a nominated edge, not a load combination or anchorage design.
