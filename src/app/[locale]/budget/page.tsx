@@ -4,7 +4,7 @@ import type {AppLocale} from "@/i18n/routing";
 import {localizedMetadata} from "@/lib/seo";
 import {catalogEntries} from "@/lib/catalog/page-data";
 import {BudgetBuilder, type UpgradeHint} from "@/components/budget-builder";
-import {upgradeEdges} from "@/data/upgrades";
+import {upgradeEdges, upgradeChain} from "@/data/upgrades";
 import {catalogEntry} from "@/lib/catalog/entries";
 import {taxonomyLabel, budgetClassValues} from "@/lib/catalog/taxonomy";
 
@@ -30,7 +30,7 @@ export default async function BudgetPage({params}: {params: Promise<{locale: App
   for (const edge of upgradeEdges) {
     if (upgrades[edge.from]) continue;
     const target = edge.to ? catalogEntry(edge.to) : null;
-    upgrades[edge.from] = {from: edge.from, to: edge.to, nameSr: target?.nameSr ?? edge.addsSr, nameEn: target?.nameEn ?? edge.addsEn};
+    upgrades[edge.from] = {from: edge.from, to: edge.to, nameSr: target?.nameSr ?? edge.addsSr, nameEn: target?.nameEn ?? edge.addsEn, stages: upgradeChain(edge.from).slice(1)};
   }
 
   return (
