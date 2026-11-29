@@ -3,6 +3,7 @@ import {useMemo,useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
 import type {CompiledPracticalModel} from "@/lib/practical/compiler";
 import {planOffcutGroup,type TypedOffcut} from "@/lib/catalog/offcut-planner";
+import {cuttingDiagnostics} from "@/lib/practical/cutting-diagnostics";
 import {downloadCutCsv} from "./cut-order";
 
 export function OffcutPlanner({compiled,locale}:{compiled:CompiledPracticalModel;locale:AppLocale}){
@@ -13,7 +14,7 @@ export function OffcutPlanner({compiled,locale}:{compiled:CompiledPracticalModel
   const group=groups[index];
   const selected=useMemo(()=>group?{...group,parts:compiled.cutParts.filter(p=>p.materialId===group.materialId&&p.thicknessMm===group.thicknessMm)}:null,[group,compiled.cutParts]);
   const plan=useMemo(()=>selected?planOffcutGroup(selected,offcuts,kerf,margin):null,[selected,offcuts,kerf,margin]);
-  const blocked=!!compiled.geometryIssues.length||!!compiled.invariantViolations.length;
+  const blocked=useMemo(()=>cuttingDiagnostics(compiled).length>0,[compiled]);
   if(!group)return null;
   return <details className="budget-panel">
     <summary>{sr?"Kombinovanje ostataka i novih ploča":"Combine offcuts and new sheets"}</summary>
