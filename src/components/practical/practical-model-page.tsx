@@ -53,7 +53,7 @@ export function PracticalModelPage({model, locale}: {model: PracticalModel; loca
   const incoming = upgradesInto(model.slug);
   const partsByMaterial: Record<string, NestablePart[]> = {};
   for (const part of compiled.cutParts) {
-    if (materialLibrary[part.materialId]?.inventoryUnit === "SHEET") (partsByMaterial[part.materialId] ??= []).push(part);
+    if (materialLibrary[part.materialId]?.inventoryUnit === "SHEET") (partsByMaterial[part.materialId+":"+part.thicknessMm] ??= []).push(part);
   }
   const costLines: CostLine[] = compiled.bom.map((line) => ({
     id: line.id,
