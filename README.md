@@ -9,7 +9,7 @@ Open, bilingual plans for practical shelters for cats and dogs, from free emerge
 The repository currently includes:
 
 - SR / EN routing with localized URLs
-- 74 canonical models: 16 engineered reference models (compiler v1.8) and 58 practical models (practical compiler P1.0.0)
+- 74 canonical models: 16 engineered reference models (compiler v1.8) and 58 practical models (practical compiler P1.1.0)
 - design classes `EMERGENCY` (3), `REUSE` (11), `BUDGET` (33), `STANDARD_DIY` (11), `ENGINEERED` (16), kept separate from the validation ladder
 - per-model calculation coverage (geometry, BOM, cut list, nesting, thermal transmission, cost, drawing, build guide), derived by the compiler and checked against the declared value
 - deterministic Finder 2.0: hard constraints, lexicographic ranking, "why it matches" and compromises per result, single-constraint relaxations including the smallest sufficient footprint
@@ -79,6 +79,14 @@ The expanded catalog includes covered-only economy dog houses in three sizes, a 
 - Guides: public moderated build registry, currently empty of actual Šapice builds; external galleries clearly separated. Submissions via optional public GitHub issue, with consent and privacy review. No automatic publication or account system.
 
 The additions use the existing Next.js App Router, React, TypeScript, three.js, R3F and Vitest; no dependency upgrades or new services. Full release gate and field validation remain pending. The current practical compiler's geometry, cutout coordination and stock plans require physical/supplier review; CSV is not CNC output.
+
+## Advanced planning tools (2026-11-29)
+
+- Bounded template configurator in the Budget page: eligible single-chamber insulated panel boxes, dimensions +0–10% only, fixed opening/materials, original minimum roof slope, distinct draft fingerprint, deterministic recompile, drawing, BOM and JSON/CSV/SVG export. A variant is not a new canonical model or a reviewed construction plan.
+- Practical compiler P1.1.0 aligns front cutouts across shell, insulation and lining, with raw cut-part geometry diagnostics before stock segmentation. CSV and individual millimetre SVG export are blocked on diagnostics or compiler invariants. This is a conservative 2D check, not complete 3D collision detection.
+- Guides: on-demand NASA POWER daily point history, session caching and local JSON import; missing values remain visible. Independently supplied design pressure × area calculation and 24-hour one-node energy-balance scenario, no automatic load determination, safe temperature or stability claim.
+- No new dependencies or paid services. Local verification command `pnpm verify` runs typecheck, lint, unit tests, build and Playwright. Install dependencies and Chromium locally first.
+- Isolated copies of the new geometry/SVG, climate parsing and scenario functions were strict-TypeScript checked locally and passed 14 Node assertions. This is not the full repository release gate; local clone is blocked by DNS and the required dependencies/runtime are unavailable in this environment.
 
 ## Validation language
 
@@ -280,7 +288,7 @@ The schema is deliberately separate from canonical model definitions.
 
 The application code is under active construction.
 
-GitHub Actions is the remote release gate. On 28 September 2026, run `36412306293` for commit `e24710a` was blocked before runner startup. Its check annotation says the account is locked because of a billing issue (`runner_id: 0`), so no application workflow step ran and the run provides no results for project checks. The committed `pnpm-lock.yaml` is required by the workflow. Restore GitHub Actions billing and rerun the gate before treating hosted CI as green. A successful software run does not establish physical prototype or field-test evidence.
+Hosted GitHub Actions is blocked by billing; the maintainer prefers unpaid local verification. Use `pnpm install --frozen-lockfile`, `pnpm exec playwright install chromium`, then `pnpm verify` with the declared Node/pnpm versions. Record the verified commit SHA and actual results before merging. Hosted CI remains configured but is not manually retried. A successful software run does not establish physical prototype or field-test evidence.
 
 Physical prototype and field-test status require real-world evidence, not code completion.
 
