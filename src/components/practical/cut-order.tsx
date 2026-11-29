@@ -1,4 +1,5 @@
 "use client";
+import {MassEstimate} from "@/components/practical/mass-estimate";
 import {StockOptimizer} from "@/components/practical/stock-optimizer";
 import {ProjectPackage} from "@/components/practical/project-package";
 import {partSvg, partDxf} from "@/lib/practical/part-export";
@@ -40,6 +41,7 @@ export function CutOrder({compiled, locale}: {compiled: CompiledPracticalModel; 
       }}>DXF</button></li>)}</ul>
     </details>
     <StockOptimizer compiled={compiled} locale={locale}/>
+    <MassEstimate compiled={compiled} locale={locale}/>
     <ProjectPackage compiled={compiled} locale={locale}/>
   </div>;
 }
