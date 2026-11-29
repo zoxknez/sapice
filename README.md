@@ -198,6 +198,13 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - An isolated error boundary for the engineered viewer preserves access to the surrounding technical page when rendering fails and permits returning to the static preview.
 - Updated Playwright mobile interaction and viewer regression tests. Full local gate and browser/device execution remain blocked by environment (GitHub DNS resolution failed; Node 22.16.0, pnpm absent). No new model data, dependencies, APIs, services, or paid CI. No WCAG certification or physical validation claimed.
 
+## Build checklist and prototype draft quality (2026-11-29)
+
+- Existing build progress and prototype worksheet use shared local draft handling keyed by model/plan fingerprint. No automatic write on hydration; unreadable records are preserved, stale saves rejected and persistence failures visible. Unsaved worksheet data remains exportable when measurements are valid. Snapshot checks are best-effort rather than atomic cross-tab transactions.
+- Prototype draft parsing preserves historical partial records and defaults only missing checkbox values to unchecked. Non-boolean flags, invalid types and oversized fields are rejected. Export rejects invalid measurement formats, non-finite values, negative durations, humidity outside 0–100%, temperatures below absolute zero, invalid dates and reversed observation dates. Missing observations remain missing; no new validation-state claims.
+- Build mode resumes the first incomplete step after hydration, locks background body scrolling while open, retains keyboard focus handling and exposes storage warnings. Mobile worksheet fields and existing checklists use targeted reflow and larger touch targets.
+- Added unit and mobile browser regressions. Exact source copy of prototype-draft.ts (Git blob 9871d4ce9dd25c02b5d45174b632d82b9caf6bc3) compiled under strict TypeScript with only local import relocation and copied validDate helper; 24 isolated Node assertions passed. Full repository gate and browser/device runs remain unexecuted: git ls-remote DNS failure, Node 22.16.0, pnpm absent. No new product modules, model changes, dependencies, APIs, paid services or paid CI.
+
 ## Validation language
 
 Every model carries an explicit validation state:
