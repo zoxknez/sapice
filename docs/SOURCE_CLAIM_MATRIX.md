@@ -161,6 +161,12 @@ Source snapshots are examples, not live quotes; confirm VAT, availability, exact
 - `mdn-svg-path`: https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/path. SVG parts use 1 unit = 1 mm, individual outlines and round cutouts. Segmented foam blanks require post-joining cuts; no CNC instruction or manufacturing certification.
 - Template dimensions are constrained by an explicit project assumption (+0–10%, no shrinking or shallower slope). Not a sourced design limit. Variants are unreviewed drafts from existing single-chamber templates, with new fingerprints, never canonical plans. Geometry audit checks bounding rectangles against the sloping top and other openings; conservative, not a complete assembly collision analysis.
 
+## Local workshop tools (2026-11-29)
+
+- Autodesk DXF reference: https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-DXF/files/GUID-748FC305-F3F2-4F74-825A-61F04D757A50.htm — closed lightweight polylines and per-vertex bulge group 42. DXF header uses millimetres (INSUNITS=4). The export is a 2D drawing only, not a machining program; supplier must review tolerances and segment notes.
+- MDN Cache API: https://developer.mozilla.org/en-US/docs/Web/API/Cache/put and https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers — service-worker caching pattern, response cloning and lifecycle. Cache limits are project decisions, not guarantees of offline availability.
+- Supplier optimizer uses project-defined assumptions: exact package quotes, one supplier per requirement, non-negative fixed shipping costs and integer cents. No live prices or stock claims. Maintenance records are user notes, not inspection standards or validation evidence.
+
 ## Claims Šapice deliberately does not make
 
 - No "safe to X °C" rating for any model, practical or engineered.
