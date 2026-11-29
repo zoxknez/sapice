@@ -228,6 +228,12 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Shared bounded decimal hourly-series parser rejects malformed, non-finite and nondecimal entries, and limits text to 8192 characters. Existing 24/168-hour interfaces use it. Added numerical regression tests.
 - 32 isolated assertions passed on the exact fetched calculation functions with TypeScript syntax removed, using synthetic cases (scenarios.ts 28e11602419e8d64e48d5dc178dd3aa5410524e7; two-node-thermal.ts 3d2f217beb9eefbd8250b510e6a709e8dbf7d52e; procurement.ts b9e204e692249662ddbea26b22f03729ced426d9; hourly-series.ts db846c1adc164940972213beabc25e8d93da6711; static-scenarios.ts 3733428466c71cbc7f783da511db29961811a360). Full repository release gate and browser tests not executed. No physical validation or measured runtime speedup. No new product modules, dependencies, paid services or CI.
 
+## Climate input reliability (2026-11-29)
+
+- Existing NASA POWER client integration: permit the existing exact HTTPS origin in connect-src; no new provider, API route or proxy. Requests omit credentials and referrer and reject redirects, use a 20-second timeout, and bound downloaded JSON to 2 MB including streamed bytes. Invalid/unavailable session cache does not prevent a fresh request. File imports use the same limit; concurrent requests are blocked and outstanding network work is aborted on unmount.
+- Annual climate summaries validate real calendar dates, reject mixed years and mismatched requested years, exclude invalid values, and show coverage against 365/366 calendar days, including missing series. This is not verification of source authenticity, local measurements or design loads.
+- Added regression tests for annual coverage and response parsing. 19 isolated assertions passed on exact fetched climate.ts blob a5334a6c44c094fc3a0855a973274f6c21b9358f with TypeScript syntax removed and synthetic fixtures; this checked date/coverage and response header size, not streaming execution or live NASA availability. Full pnpm verify and browser tests remain unexecuted. No new product modules, dependencies, paid services or CI.
+
 ## Validation language
 
 Every model carries an explicit validation state:
