@@ -8,6 +8,7 @@ import type {CompiledPracticalModel,PracticalCutPart} from "@/lib/practical/comp
 import {panelAssembly,type AssemblyPiece} from "@/lib/practical/panel-assembly";
 import {assemblyGroup,completeView,disposeGroup,partColor,partGeometry,type ViewOptions} from "@/lib/practical/assembly-scene";
 import {assemblyDiagnostics,meshExport} from "@/lib/practical/assembly-diagnostics";
+import {timberPreview,type TimberPreview} from "@/lib/practical/timber-preview";
 import {LocalAR} from "./local-ar";
 
 function PartMesh({part}:{part:PracticalCutPart}){
@@ -34,6 +35,9 @@ function LayeredAssembly({pieces,options,section}:{pieces:AssemblyPiece[];option
   useEffect(()=>()=>disposeGroup(group),[group]);
   return <primitive object={group}/>;
 }
+function TimberOverlay({parts}:{parts:TimberPreview[]}){
+  return <group>{parts.map(p=><mesh key={p.id} position={p.center}><boxGeometry args={p.size}/><meshStandardMaterial color="#a56832" transparent opacity={0.8}/></mesh>)}</group>;
+}
 export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalModel;locale:AppLocale}){
   const sr=locale==="sr";
   const assembly=useMemo(()=>panelAssembly(compiled),[compiled]);
@@ -42,6 +46,8 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
   const [notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
   const [ar,setAr]=useState(false);
   const [audit,setAudit]=useState(false);
+  const [showTimber,setShowTimber]=useState(false);
+  const timber=useMemo(()=>timberPreview(compiled),[compiled]);
   const [sectionAxis,setSectionAxis]=useState<"none"|"x"|"y"|"z">("none");
   const [sectionOffset,setSectionOffset]=useState(0),[sectionReverse,setSectionReverse]=useState(false);
   const section=useMemo<SectionView|null>(()=>sectionAxis==="none"?null:{axis:sectionAxis,offsetMm:sectionOffset,reverse:sectionReverse},[sectionAxis,sectionOffset,sectionReverse]);
@@ -98,6 +104,12 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
       </fieldset>
       {([["roof","Krov","Roof"],["insulation","Izolacija","Insulation"],["lining","Unutrašnja obloga","Lining"]] as const).map(([key,ss,ee])=><label key={key} className="check-line"><input type="checkbox" checked={options[key]} onChange={ev=>setOptions(old=>({...old,[key]:ev.target.checked}))}/>{sr?ss:ee}</label>)}
       <label><span>{sr?"Razmak delova (mm)":"Exploded spacing (mm)"}: {Math.round(options.exploded*1000)}</span><input type="range" min={0} max={200} step={10} value={options.exploded*1000} onChange={ev=>setOptions(old=>({...old,exploded:Number(ev.target.value)/1000}))}/></label>
+      {timber.length>0&&<details><summary>{sr?"Šematski prikaz letvi i podizanja":"Schematic timber and raising supports"}</summary>
+        <label><input type="checkbox" checked={showTimber} onChange={ev=>setShowTimber(ev.target.checked)}/>{sr?"Prikaži letve i oslonce (šematski)":"Show timber and supports (schematic)"}</label>
+        <p>{sr?"Dimenzije letvi potiču iz kompajlera; položaji su predlog vizualizacije, nisu detalji spojeva. Preklapanje sa izolacijom nije rešeno. Prikaz je dostupan samo za kompletan sklop bez preseka ili rastavljanja; nije deo izvoza ili dijagnostike.":"Timber sizes come from the compiler; positions are schematic visualization, not joinery details. Insulation interference is unresolved. Available only for full unsectioned, unexploded view; excluded from exports and diagnostics."}</p>
+        <ul>{timber.map(p=><li key={p.id}>{p.id} · {p.size.map(v=>Math.round(v*1000)).join(" × ")} mm</li>)}</ul>
+        <p>{sr?"Okovi i pričvršćivači nemaju definisanu geometriju; ostaju u spisku materijala.":"Hardware and fasteners lack defined geometry; they remain in the bill of materials."}</p>
+      </details>}
       <details><summary>{sr?"Interaktivni 3D preseci":"Interactive 3D sections"}</summary>
         <label><span>{sr?"Ravan preseka":"Section plane"}</span><select value={sectionAxis} onChange={ev=>{setSectionAxis(ev.target.value as typeof sectionAxis);setSectionOffset(0);}}>
           <option value="none">{sr?"Isključeno":"Off"}</option><option value="x">{sr?"Uzdužni (X)":"Longitudinal (X)"}</option><option value="z">{sr?"Poprečni (Z)":"Transverse (Z)"}</option><option value="y">{sr?"Horizontalni (Y)":"Horizontal (Y)"}</option>
@@ -125,6 +137,7 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
       <Canvas key={id} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:[span*1.7,target[1]+span*1.2,span*2.3],fov:45}} dpr={[1,1.5]} frameloop="demand" fallback={<p>{sr?"WebGL nije dostupan; koristite tehnički crtež.":"WebGL unavailable; use the technical drawing."}</p>}>
         <ambientLight intensity={1.2}/><directionalLight position={[3,5,4]} intensity={2}/>
         {assembled&&visiblePieces?<LayeredAssembly pieces={visiblePieces} options={options} section={section}/>:part?<PartMesh part={part}/>:<mesh><boxGeometry args={[e.widthMm/1000,e.heightMm/1000,e.depthMm/1000]}/><meshStandardMaterial wireframe color="#6595a3"/></mesh>}
+        {assembled&&showTimber&&stage===4&&!focused&&!section&&options.exploded===0&&<TimberOverlay parts={timber}/>}
         <OrbitControls makeDefault target={target} enablePan enableZoom/>
       </Canvas>
     </div>
