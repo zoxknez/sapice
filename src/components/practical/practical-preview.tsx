@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import {Canvas} from "@react-three/fiber";
+import {Canvas,useThree} from "@react-three/fiber";
 import {OrbitControls} from "@react-three/drei";
 import * as THREE from "three";
 import type {AppLocale} from "@/i18n/routing";
@@ -17,21 +17,20 @@ function PartMesh({part}:{part:PracticalCutPart}){
 }
 type SectionView={axis:"x"|"y"|"z";offsetMm:number;reverse:boolean};
 function LayeredAssembly({pieces,options,section}:{pieces:AssemblyPiece[];options:ViewOptions;section:SectionView|null}){
-  const group=useMemo(()=>{
-    const result=assemblyGroup(pieces,options);
-    if(section){
-      const normal=new THREE.Vector3();
-      normal[section.axis]=section.reverse?-1:1;
-      const plane=new THREE.Plane(normal,-normal[section.axis]*section.offsetMm/1000);
-      result.traverse(obj=>{
-        if(obj instanceof THREE.Mesh){
-          const materials=Array.isArray(obj.material)?obj.material:[obj.material];
-          for(const material of materials){material.clippingPlanes=[plane];material.side=THREE.DoubleSide;}
-        }
-      });
-    }
-    return result;
-  },[pieces,options,section]);
+  const group=useMemo(()=>assemblyGroup(pieces,options),[pieces,options]);
+  const invalidate=useThree(state=>state.invalidate);
+  useEffect(()=>{
+    const normal=new THREE.Vector3();
+    if(section)normal[section.axis]=section.reverse?-1:1;
+    const plane=section?new THREE.Plane(normal,-normal[section.axis]*section.offsetMm/1000):null;
+    group.traverse(obj=>{
+      if(obj instanceof THREE.Mesh){
+        const materials=Array.isArray(obj.material)?obj.material:[obj.material];
+        for(const material of materials){material.clippingPlanes=plane?[plane]:[];material.side=plane?THREE.DoubleSide:THREE.FrontSide;material.needsUpdate=true;}
+      }
+    });
+    invalidate();
+  },[group,section,invalidate]);
   useEffect(()=>()=>disposeGroup(group),[group]);
   return <primitive object={group}/>;
 }
@@ -87,6 +86,7 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
     }catch{setNotice(sr?"GLB izvoz nije uspeo.":"GLB export failed.");}
     finally{disposeGroup(group);setBusy(false);}
   }
+  const visiblePieces=useMemo(()=>focused?staged?.filter(p=>p.id===focused.id)??null:staged,[focused,staged]);
   const target: [number,number,number]=assembled?[0,e.heightMm/2000,0]:[0,0,0];
   return <>
     {compiled.cutParts.length>0&&<label><span>{sr?"Prikaz":"View"}</span><select value={id} onChange={event=>setId(event.target.value)}>{assembly&&<option value="assembly">{sr?"Sklop ploča i izolacije":"Panel and insulation assembly"}</option>}{compiled.cutParts.map(p=><option key={p.id} value={p.id}>{sr?p.nameSr:p.nameEn} × {p.quantity}</option>)}</select></label>}
@@ -124,7 +124,7 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
     <div style={{height:360}} aria-label={sr?"Rotirajući 3D pregled":"Rotatable 3D preview"}>
       <Canvas key={id} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:[span*1.7,target[1]+span*1.2,span*2.3],fov:45}} dpr={[1,1.5]} frameloop="demand" fallback={<p>{sr?"WebGL nije dostupan; koristite tehnički crtež.":"WebGL unavailable; use the technical drawing."}</p>}>
         <ambientLight intensity={1.2}/><directionalLight position={[3,5,4]} intensity={2}/>
-        {assembled&&staged?<LayeredAssembly pieces={focused?staged.filter(p=>p.id===focused.id):staged} options={options} section={section}/>:part?<PartMesh part={part}/>:<mesh><boxGeometry args={[e.widthMm/1000,e.heightMm/1000,e.depthMm/1000]}/><meshStandardMaterial wireframe color="#6595a3"/></mesh>}
+        {assembled&&visiblePieces?<LayeredAssembly pieces={visiblePieces} options={options} section={section}/>:part?<PartMesh part={part}/>:<mesh><boxGeometry args={[e.widthMm/1000,e.heightMm/1000,e.depthMm/1000]}/><meshStandardMaterial wireframe color="#6595a3"/></mesh>}
         <OrbitControls makeDefault target={target} enablePan enableZoom/>
       </Canvas>
     </div>
