@@ -153,6 +153,14 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Isolated QR payload module copy (import adjusted locally) compiled with strict TypeScript and passed 8 Node assertions, including unsupported browser fallback. New Vitest and Playwright regressions committed but not executed against the full repository. Node 22, missing pnpm and blocked DNS remain local release-gate blockers. Native camera picker/QR recognition, browser offline behavior, 3D and physical validation remain unverified.
 - No new dependency, external runtime API, paid service, account or server database.
 
+## Offline field maintenance (2026-11-29)
+
+- The standalone offline inspection view now adds maintenance records and sets the next inspection date for existing active shelters, using the same version-1 registry and existing record/log limits. No new account, remote write or network dependency; initial online service worker installation remains necessary. Registry creation/deletion and other edits remain in the main application.
+- Both registry editors reject saves when the stored snapshot has changed. Offline export also rejects stale snapshots. The offline form preserves the note on stale-save failure; refresh manually before retrying. This is best-effort stale-snapshot protection, not an atomic cross-tab transaction or synchronization protocol. Avoid simultaneous edits across tabs.
+- Service worker v8 refreshes required standalone resources at installation. The full Next application remains only partially available offline.
+- Eleven isolated Node checks of copied registry validation and save logic with mocked storage passed (valid save, stale snapshot, retired record, invalid date, blank/oversize note, invalid type, full history, write failure, invalid registry, unknown record). Browser regression added for maintenance, due-date update and stale export/save; not executed against the repository. Local release gate remains blocked by DNS, missing pnpm and Node 22. Full integration, device and physical checks are pending.
+- No new runtime dependencies, APIs, subscriptions or paid CI.
+
 ## Validation language
 
 Every model carries an explicit validation state:
