@@ -79,7 +79,7 @@ export function RescuePlanner({
       let error: string | null = null;
       try {
         sheets = packBatch(list, units, {sheetWidthMm: dims.widthMm, sheetHeightMm: dims.heightMm, kerfMm: materialId.startsWith("xps:") || materialId.startsWith("eps:") ? 2 : 3, marginMm: 10});
-        singleSheets = packCutParts(list, {sheetWidthMm: dims.widthMm, sheetHeightMm: dims.heightMm, kerfMm: 3, marginMm: 10}).length;
+        singleSheets = packCutParts(list, {sheetWidthMm: dims.widthMm, sheetHeightMm: dims.heightMm, kerfMm: materialId.startsWith("xps:") || materialId.startsWith("eps:") ? 2 : 3, marginMm: 10}).length;
       } catch (caught) {
         error = caught instanceof Error ? caught.message : String(caught);
       }
@@ -131,7 +131,7 @@ export function RescuePlanner({
           <input type="number" min={1} max={80} value={hoursPerDay} onChange={(event) => setHoursPerDay(Math.min(80, Math.max(1, Number(event.target.value) || 1)))} />
         </label>
         {Object.keys(parts).map((materialId) => {
-          const dims = stock[materialId] ?? materialById[materialId]?.stock ?? {widthMm: 2500, heightMm: 1250};
+          const dims = stock[materialId] ?? materialById[materialId.split(":")[0]]?.stock ?? {widthMm: 2500, heightMm: 1250};
           return (
             <fieldset key={materialId} className="stock-fieldset">
               <legend>{isSr ? "Format ploče: " : "Sheet size: "}{nameOf(materialId)}</legend>
