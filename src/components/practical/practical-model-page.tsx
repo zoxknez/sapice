@@ -497,7 +497,7 @@ export function PracticalModelPage({model, locale}: {model: PracticalModel; loca
           <PrototypeEvidenceWorksheet locale={locale} modelId={model.id} modelVersion={model.version} compilerVersion={compiled.compilerVersion} planFingerprint={compiled.planFingerprint} heated={false} />
           <h3>{isSr ? "Primeri skloništa iz prakse" : "Shelter examples from the field"}</h3>
           <p>{isSr ? "Spoljna galerija ideja, ne potvrđeni primeri Šapice modela. Lokalni zapis izrade možete izvesti za nezavisnu proveru." : "External gallery of ideas, not verified Šapice builds. Export your local build evidence for independent review."}</p>
-          <a href="https://www.alleycat.org/resources/feral-cat-shelter-options-gallery/" target="_blank" rel="noreferrer">Alley Cat Allies · Community Cat Shelter Options Gallery</a>
+          <Link href="/guides">{isSr ? "Galerija zajednice i prijava realizacije" : "Community gallery and build submission"}</Link>
         </div>
       </section>}
       <section className="section" id="sources">
