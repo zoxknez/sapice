@@ -3,13 +3,20 @@ import {useState} from "react";
 import type {CompiledPracticalModel} from "@/lib/practical/compiler";
 import type {AppLocale} from "@/i18n/routing";
 import {emptyPriceProfile,parsePriceProfile,priceProfileStorageKey} from "@/lib/catalog/budget";
-import {projectFiles} from "@/lib/practical/project-package";
+import {projectFiles,projectReport} from "@/lib/practical/project-package";
 import {saveArchive} from "@/lib/local-archive-vault";
 import {createStoredZip} from "@/lib/local-zip";
 import {panelAssembly} from "@/lib/practical/panel-assembly";
 export function ProjectPackage({compiled,locale}:{compiled:CompiledPracticalModel;locale:AppLocale}){
   const sr=locale==="sr";
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+  function downloadPdf(){
+    try{
+      const blob=new Blob([projectReport(compiled,locale)],{type:"application/pdf"});
+      const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="sapice-"+compiled.model.slug+"-"+compiled.planFingerprint+"-summary.pdf";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+      setNotice(sr?"PDF pregled generisan.":"PDF summary generated.");
+    }catch{setNotice(sr?"PDF nije generisan.":"PDF generation failed.");}
+  }
   async function exportPackage(keepLocal=false){
     if(busy)return;
     setBusy(true);setNotice("");
@@ -50,6 +57,8 @@ export function ProjectPackage({compiled,locale}:{compiled:CompiledPracticalMode
     <p>{sr?"ZIP sa lokalnim HTML uputstvom za štampu/PDF, materijalom, troškovima prema unetim cenama, kontrolnom listom, JSON nacrtom i dostupnim krojnim CSV/SVG/DXF i GLB datotekama. Geometrijski neispravni planovi nemaju krojni izvoz.":"ZIP with local printable HTML/PDF guide, materials, costs from entered quotes, inspection checklist, JSON plan and available cutting CSV/SVG/DXF and GLB files. Plans with geometry errors omit cutting exports."}</p>
     <button type="button" disabled={busy} onClick={()=>void exportPackage()}>{busy?(sr?"Generisanje…":"Generating…"):(sr?"Preuzmi paket (ZIP)":"Download package (ZIP)")}</button>
     <button type="button" disabled={busy} onClick={()=>void exportPackage(true)}>{sr?"Sačuvaj / zameni u lokalnom arhivu":"Save / replace in local vault"}</button>
+    <button type="button" disabled={busy} onClick={downloadPdf}>{sr?"Preuzmi tekstualni PDF pregled":"Download text PDF summary"}</button>
+    <p>{sr?"PDF koristi ASCII transliteraciju; HTML zadržava srpska slova i crteži ostaju zasebni.":"PDF uses ASCII transliteration; HTML preserves Serbian characters and drawings remain separate."}</p>
     <p><a href="/offline-vault.html">{sr?"Otvori lokalni arhiv":"Open local archive vault"}</a></p>
     <p role="status">{notice}</p>
   </div>;
