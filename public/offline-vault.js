@@ -6,9 +6,10 @@ function openVault(){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open("sapice-archives",1);
   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("metadata"))db.createObjectStore("metadata",{keyPath:"id"});if(!db.objectStoreNames.contains("archives"))db.createObjectStore("archives");};
+  let blocked=false;
   req.onerror=()=>reject(req.error);
-  req.onblocked=()=>reject(Error("Blocked"));
-  req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve(db);};
+  req.onblocked=()=>{blocked=true;reject(Error("Blocked"));};
+  req.onsuccess=()=>{const db=req.result;if(blocked){db.close();return;}db.onversionchange=()=>db.close();resolve(db);};
  });
 }
 async function transaction(stores,mode,fn){
