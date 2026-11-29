@@ -36,19 +36,19 @@ export function parseWorkshop(raw: unknown): Workshop {
   return {
     version: 1,
     items: value.items.slice(0,500)
-      .filter((item): item is InventoryItem => Boolean(item) && typeof item.materialId === "string" && typeof item.quantity === "number" && Number.isFinite(item.quantity) && item.quantity >= 0 && item.quantity<=1e6 && validUnits.has(item.unit))
+      .filter((item): item is InventoryItem => Boolean(item) && typeof item.materialId === "string" && /^[a-zA-Z0-9_-]{1,100}$/.test(item.materialId) && typeof item.quantity === "number" && Number.isFinite(item.quantity) && item.quantity >= 0 && item.quantity<=1e6 && validUnits.has(item.unit))
       .map((item) => ({
         materialId: item.materialId,
         quantity: item.quantity,
         unit: item.unit,
-        ...(Number.isFinite(item.thicknessMm) && (item.thicknessMm ?? 0) > 0 ? {thicknessMm: item.thicknessMm} : {}),
-        ...(Number.isFinite(item.stockWidthMm) && (item.stockWidthMm ?? 0) > 0 ? {stockWidthMm: item.stockWidthMm} : {}),
-        ...(Number.isFinite(item.stockHeightMm) && (item.stockHeightMm ?? 0) > 0 ? {stockHeightMm: item.stockHeightMm} : {}),
+        ...(Number.isFinite(item.thicknessMm) && (item.thicknessMm ?? 0) > 0 && (item.thicknessMm ?? 0)<=10000 ? {thicknessMm: item.thicknessMm} : {}),
+        ...(Number.isFinite(item.stockWidthMm) && (item.stockWidthMm ?? 0) > 0 && (item.stockWidthMm ?? 0)<=10000 ? {stockWidthMm: item.stockWidthMm} : {}),
+        ...(Number.isFinite(item.stockHeightMm) && (item.stockHeightMm ?? 0) > 0 && (item.stockHeightMm ?? 0)<=10000 ? {stockHeightMm: item.stockHeightMm} : {}),
         offcuts: Array.isArray(item.offcuts)
           ? item.offcuts.slice(0,300).filter((cut) => cut && [cut.widthMm,cut.heightMm].every(n=>Number.isFinite(n)&&n>0&&n<=10000)).map((cut) => ({widthMm: cut.widthMm, heightMm: cut.heightMm}))
           : []
       })),
-    tools: value.tools.filter((tool): tool is Tool => (tool === "NONE" || tools.some(value => value === tool)))
+    tools: [...new Set(value.tools.slice(0,40).filter((tool): tool is Tool => (tool === "NONE" || tools.some(value => value === tool))))]
   };
 }
 
