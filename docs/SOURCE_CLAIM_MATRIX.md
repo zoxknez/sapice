@@ -190,6 +190,12 @@ Source snapshots are examples, not live quotes; confirm VAT, availability, exact
 - The 168-hour thermal scenario extends the existing project-defined two-node heat balance and implicit Euler method. Additional conductance is supplied by the user, not inferred ventilation or a safe temperature.
 - Pareto, inventory and backup policies are explicit software decisions. No new market data, safety standard compliance or physical validation is claimed.
 
+## Local workshop follow-up (2026-11-29)
+
+- Cargo layout uses project-defined rectangular single-orientation grid with explicit user measurements and optional payload arithmetic. Door check is necessary only; it does not prove passage, securing, safe vehicle loading or legal compliance.
+- IndexedDB uses browser-local object stores and transactions. Schema, 20-record/128-MiB bounds and standalone archive page are project decisions. Not durable remote backup; browser may evict local data.
+- PDF 1.4 generator uses ASCII text streams, standard Courier, byte offsets and xref table. Isolated sample parsed and rendered with Poppler. Unicode HTML remains the full printable guide; PDF summary does not include CAD drawings or certify fabrication.
+
 ## Claims Šapice deliberately does not make
 
 - No "safe to X °C" rating for any model, practical or engineered.
