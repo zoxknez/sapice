@@ -29,6 +29,7 @@ export default async function OfflinePage({
             : "Previously opened models may remain available from the local cache. A connection is required for pages this device has not opened yet."}
         </p>
         <p><a href="/offline-vault.html">{locale === "sr" ? "Otvori sačuvane tehničke pakete" : "Open saved technical packages"}</a></p>
+        <p><a href="/offline-inspection.html">{locale === "sr" ? "Pregled skloništa i rokova bez mreže" : "View shelters and inspection dates offline"}</a></p>
         <Link href="/" locale={locale} className="button primary">
           {locale === "sr" ? "Početna strana" : "Home"}
         </Link>
