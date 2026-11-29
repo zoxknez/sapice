@@ -61,6 +61,8 @@ export type CatalogEntry = {
   coverage: CalculationCoverage[];
   validationState: ValidationState;
   footprint: {widthMm: number; depthMm: number; heightMm: number};
+  /** Conservative clear dimensions for one chamber; null for schematic/open plans. */
+  clearSpace?: {widthMm: number; depthMm: number; heightMm: number} | null;
   climateProfile: ShelterModel["climateProfile"] | null;
   thermalStatus: "COMPLETE" | "INCOMPLETE" | "UNAVAILABLE" | "NOT_APPLICABLE";
   usesReusedMaterial: boolean;
@@ -157,6 +159,7 @@ export function engineeredEntry(model: ShelterModel): CatalogEntry {
     coverage: allCoverage,
     validationState: model.validationState,
     footprint: {widthMm: model.dimensions.widthMm, depthMm: model.dimensions.depthMm, heightMm: model.dimensions.frontHeightMm},
+    clearSpace: {widthMm: compiled.internal.chamberClearWidthMm, depthMm: compiled.internal.depthMm, heightMm: Math.min(compiled.internal.frontHeightMm, compiled.internal.rearHeightMm)},
     climateProfile: model.climateProfile,
     thermalStatus: "COMPLETE",
     usesReusedMaterial: false,
@@ -229,6 +232,11 @@ export function practicalEntry(model: PracticalModel): CatalogEntry {
     coverage: model.coverage,
     validationState: model.validationState,
     footprint: {widthMm: compiled.envelope.widthMm, depthMm: compiled.envelope.depthMm, heightMm: compiled.envelope.heightMm},
+    clearSpace: params.family === "PANEL_BOX" && params.hasFloor && compiled.envelope.interior ? {
+      widthMm: (compiled.envelope.interior.widthMm - (params.chambers - 1) * params.shell.thicknessMm) / params.chambers,
+      depthMm: compiled.envelope.interior.depthMm,
+      heightMm: compiled.envelope.interior.heightMm - (params.outer.frontHeightMm - params.outer.rearHeightMm) / 2
+    } : null,
     climateProfile: null,
     thermalStatus: compiled.thermal.status,
     usesReusedMaterial: model.designClass === "REUSE" || compiled.bom.some((line) => reusedCategory(line.materialId)),
