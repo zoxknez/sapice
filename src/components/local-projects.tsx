@@ -48,7 +48,8 @@ export function LocalProjects({entries,locale}:{entries:CatalogEntry[];locale:Ap
     catch{setNotice(sr?"Čuvanje nije uspelo.":"Saving failed.");}
   }
   const selected=entries.find(e=>e.slug===slug);
-  function backup(){const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,projects},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="sapice-projects.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),0);}
+  function downloadJson(filename:string,value:unknown){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),0);}
+  function backup(){downloadJson("sapice-projects.json",{version:1,projects});}
   return <section className="section-inline" id="local-projects">
     <h2>{sr?"Moji projekti i održavanje":"My projects and maintenance"}</h2>
     <p>{sr?"Bez naloga i servera. Projekti, troškovi i lični rokovi ostaju u ovom pregledaču. Izvezite rezervnu kopiju pre brisanja podataka. Ovi zapisi nisu dokaz tehničke validacije.":"No account or server. Projects, costs and personal dates stay in this browser. Export a backup before clearing data. These records are not technical validation evidence."}</p>
@@ -59,6 +60,8 @@ export function LocalProjects({entries,locale}:{entries:CatalogEntry[];locale:Ap
       <label><span>{sr?"Valuta evidencije":"Record currency"}</span><select value={currency} onChange={e=>setCurrency(e.target.value as SavedProject["currency"])}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>
       <button type="button" disabled={!ready||!selected||!name.trim()||projects.length>=50} onClick={()=>{if(selected){save([...projects,{id:crypto.randomUUID(),name:name.trim(),slug:selected.slug,fingerprint:selected.planFingerprint,createdOn:today(),units,currency,nextCheck:"",logs:[]}]);setName("");}}}>{sr?"Sačuvaj projekat":"Save project"}</button>
       <button type="button" disabled={!ready} onClick={backup}>{sr?"Izvezi rezervnu kopiju":"Export backup"}</button>
+      <button type="button" onClick={()=>downloadJson("sapice-catalog.json",{version:1,kind:"CATALOG_SUMMARY",entries})}>{sr?"Preuzmi katalog modela (JSON)":"Download model catalog (JSON)"}</button>
+      <p className="field-help">{sr?"Katalog sadrži sažetke, materijale i otiske planova, ne kompletne krojne liste; nije javni API.":"The catalog contains summaries, materials and fingerprints, not full cut lists; it is not a public API."}</p>
       <label><span>{sr?"Uvezi rezervnu kopiju (JSON)":"Import backup (JSON)"}</span><input type="file" accept=".json,application/json" disabled={!ready} onChange={async e=>{const file=e.target.files?.[0];setPending(null);if(!file)return;try{if(file.size>5_000_000)throw Error("size");const parsed=parseProjects(JSON.parse(await file.text()));if(!parsed)throw Error("invalid");setPending(parsed);}catch{setNotice(sr?"Nevažeća ili prevelika rezervna kopija.":"Invalid or oversized backup.");}}}/></label>
       {pending&&<div><p>{sr?"Uvoz zamenjuje sve postojeće lokalne projekte. Prvo izvezite rezervnu kopiju.":"Import replaces all existing local projects. Export a backup first."} ({pending.length})</p><button type="button" onClick={()=>{save(pending);setPending(null);}}>{sr?"Potvrdi zamenu":"Confirm replacement"}</button><button type="button" onClick={()=>setPending(null)}>{sr?"Otkaži":"Cancel"}</button></div>}
       <p role="status">{notice}</p>
