@@ -121,7 +121,7 @@ function BuildGuideBody({
         >
           <span style={{width: `${progress}%`}} />
         </div>
-        <button type="button" onClick={() => openFocusMode(Math.max(0,steps.findIndex(step=>!completeSet.has(step.id))))} disabled={steps.length === 0}>
+        <button type="button" onClick={() => openFocusMode(Math.max(0,steps.findIndex(step=>!completeSet.has(step.id))))} disabled={steps.length === 0||status==="LOADING"}>
           {isSr ? "Režim izrade" : "Build mode"}
         </button>
       </div>
@@ -150,7 +150,7 @@ function BuildGuideBody({
               <div>
                 <h3>{copy.title}</h3>
                 <p>{copy.detail}</p>
-                <button type="button" className="step-focus-link" onClick={() => openFocusMode(index)}>
+                <button type="button" className="step-focus-link" disabled={status==="LOADING"} onClick={() => openFocusMode(index)}>
                   {isSr ? "Otvori korak" : "Open step"} →
                 </button>
               </div>
