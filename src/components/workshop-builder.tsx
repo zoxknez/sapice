@@ -153,7 +153,11 @@ export function WorkshopBuilder({
                   <button type="button" className="icon-button" onClick={() => removeItem(item.materialId)} aria-label={isSr ? `Ukloni ${name(item.materialId)}` : `Remove ${name(item.materialId)}`}>×</button>
                 </div>
                 {item.unit === "SHEET" && (
-                  <OffcutEditor locale={locale} offcuts={item.offcuts} onChange={(offcuts) => updateItem(item.materialId, {offcuts})} />
+                  <div>
+                    <p className="field-help">{isSr ? "Za automatsko oduzimanje punih ploča iz budžeta unesite njihov stvarni format i debljinu. Ostaci se proveravaju odvojeno." : "Enter actual stock dimensions and thickness to deduct full sheets from the budget. Offcuts are checked separately."}</p>
+                    {([["thicknessMm","Debljina (mm)","Thickness (mm)"],["stockWidthMm","Širina table (mm)","Sheet width (mm)"],["stockHeightMm","Dužina table (mm)","Sheet length (mm)"]] as const).map(([key,sr,en]) => <label key={key}><span>{isSr ? sr : en}</span><input type="number" min={1} max={10000} value={item[key] ?? ""} onChange={(e) => updateItem(item.materialId, {[key]: Number(e.target.value) > 0 ? Math.min(10000,Number(e.target.value)) : undefined})} /></label>)}
+                    <OffcutEditor locale={locale} offcuts={item.offcuts} onChange={(offcuts) => updateItem(item.materialId, {offcuts})} />
+                  </div>
                 )}
                 {materialById[item.materialId]?.reuseInspection && (
                   <small className="reuse-note">
