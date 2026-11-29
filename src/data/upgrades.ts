@@ -132,7 +132,33 @@ export const upgradeEdges: UpgradeEdge[] = [
   edge("summer-shade-dog-medium", "raised-sleeping-platform-dog", [],
     "Odvojeno podignuto ležište.", "A separate raised bed.",
     "Ležište koje se premešta u senku tokom dana.", "A bed that moves with the shade during the day.",
-    "Nema krova; samo uz senku drveća ili cerade.", "No roof; only with tree or tarp shade.")
+    "Nema krova; samo uz senku drveća ili cerade.", "No roof; only with tree or tarp shade."),
+  ...(["small", "medium", "large"] as const).map((size) => edge(
+    `covered-economy-dog-${size}`, `osb-economy-dog-${size}`, ["roofing-felt", "sealant"],
+    "Prelazak na plan sa zaštitom krova i ivica.", "Move to a plan with roof and edge protection.",
+    "Plan za izloženiju lokaciju.", "Plan for a more exposed location.",
+    "Novi plan, proveriti razlike dimenzija; nije samo dodavanje lepenke.", "New plan, check dimensional differences; not just adding roofing felt."
+  )),
+  edge("reclaimed-twin-cat-shelter", "double-chamber-budget", ["osb3", "eps", "plywood-interior", "roofing-felt"],
+    "Prelazak na pločastu konstrukciju sa poznatim materijalima.", "Move to a board construction with known materials.",
+    "Kompajlirana termička procena i zaštita krova.", "Compiled thermal estimate and roof covering.",
+    "Novi plan; ponovna upotreba delova nije garantovana.", "New plan; reuse of parts is not guaranteed."),
+  edge("double-chamber-budget", "serviceable-private-cat-2", ["plywood-exterior", "xps", "plywood-interior", "epdm", "hinges", "latch"],
+    "Zasebne komore, XPS 50 i servisni krov.", "Private chambers, 50 mm XPS and service roof.",
+    "Pristup čišćenju, poznati materijali.", "Cleaning access, known materials.",
+    "Novi plan i nabavka; proveriti nosivost i potporu krova.", "New plan and purchases; check load capacity and roof support."),
+  edge("serviceable-private-cat-2", "serviceable-private-cat-3", ["plywood-exterior", "xps", "plywood-interior", "epdm"],
+    "Treća odvojena komora u novom modelu.", "A third private chamber in a new model.",
+    "Veći kapacitet.", "Greater capacity.",
+    "Ne dograđivati bez provere; ovo je zaseban plan.", "Do not extend without review; this is a separate plan."),
+  edge("insulated-xps-dog-large", "serviceable-xps60-dog-large", ["xps", "plywood-exterior", "epdm"],
+    "XPS 60, deblja spoljna ploča i servisni krov.", "60 mm XPS, thicker outer board and service roof.",
+    "Drugačiji slojevi i pristup održavanju.", "Different layers and maintenance access.",
+    "Novi plan, izmeriti psa ponovo zbog promenjenih unutrašnjih mera.", "New plan, remeasure the dog for changed clear dimensions."),
+  edge("insulated-eps-dog-small", "serviceable-xps60-dog-small", ["xps", "plywood-exterior", "epdm"],
+    "Prelazak na XPS 60 i servisni EPDM krov.", "Move to 60 mm XPS and EPDM service roof.",
+    "Drugačija izolacija i pokrivač.", "Different insulation and covering.",
+    "Novi plan, izmeriti psa i proveriti stabilnost.", "New plan, measure the dog and check stability.")
 ];
 
 export function upgradesFrom(slug: string) {
