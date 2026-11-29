@@ -88,6 +88,14 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - No new dependencies or paid services. Local verification command `pnpm verify` runs typecheck, lint, unit tests, build and Playwright. Install dependencies and Chromium locally first.
 - Isolated copies of the new geometry/SVG, climate parsing and scenario functions were strict-TypeScript checked locally and passed 14 Node assertions. This is not the full repository release gate; local clone is blocked by DNS and the required dependencies/runtime are unavailable in this environment.
 
+## Local workshop tools (2026-11-29)
+
+- Budget page: compare manually entered supplier quotes with whole package rounding and delivery charged once per supplier; exact dynamic programming for one supplier per required line, with up to three suppliers in the UI. No automatic prices, inventory availability, minimum order value, split deliveries or cross-line package sharing. Uses matching local workshop inventory if requested and exports the planned basket as CSV. No new API calls.
+- My projects and maintenance: local browser records keyed by canonical model fingerprint, personal inspection dates, maintenance logs and known costs, JSON backup and explicit replacement import. Old fingerprints remain separate and no validation state is promoted. No account, server, synchronization or background reminder.
+- Technical part export: geometry-gated millimetre DXF R2000 outlines with rounded corners as closed polyline bulges; edge-touching holes excluded. SVG remains available. Not CNC toolpaths; segmented insulation still requires finishing and workshop review.
+- PWA: same-origin bounded page/static caches; no arbitrary query URLs, API responses or private/no-store responses in runtime caches. Only previously visited pages/assets (plus emergency/fallback seeds) can be expected offline, not a complete offline installation.
+- No new dependencies, third-party runtime services, credentials, databases, paid CI or external APIs. Existing optional NASA POWER tool remains unchanged.
+
 ## Validation language
 
 Every model carries an explicit validation state:
