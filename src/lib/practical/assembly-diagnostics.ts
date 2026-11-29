@@ -17,17 +17,19 @@ export function assemblyDiagnostics(pieces:AssemblyPiece[],toleranceMm=1){
     // OBB.applyMatrix4 translates center but does not rotate a nonzero local center.
     const center=local.getCenter(new THREE.Vector3()).applyMatrix4(child.matrixWorld);
     const rotation=new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().extractRotation(child.matrixWorld));
-    return {id:child.name,box,obb:new OBB(center,half,rotation)};
+    const piece=pieces.find(p=>p.id===child.name);
+    const rectangular=!!piece&&piece.part.shape==="rectangle"&&!(piece.part.cutouts?.length);
+    return {id:child.name,box,obb:new OBB(center,half,rotation),rectangular};
   });
   const bounds=new THREE.Box3().setFromObject(group,true);
   const size=bounds.getSize(new THREE.Vector3()).multiplyScalar(1000);
-  const possible:Array<{a:string;b:string;overlapMm:number[];orientedCandidate:boolean}>=[];
+  const possible:Array<{a:string;b:string;overlapMm:number[];orientedCandidate:boolean;rectangularOverlap:boolean}>=[];
   for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
     const a=rows[i],b=rows[j];
     const overlap=new THREE.Vector3().subVectors(a.box.max.clone().min(b.box.max),a.box.min.clone().max(b.box.min)).multiplyScalar(1000);
-    if(overlap.x>toleranceMm&&overlap.y>toleranceMm&&overlap.z>toleranceMm)possible.push({a:a.id,b:b.id,overlapMm:overlap.toArray(),orientedCandidate:a.obb.intersectsOBB(b.obb,1e-10)});
+    if(overlap.x>toleranceMm&&overlap.y>toleranceMm&&overlap.z>toleranceMm){const orientedCandidate=a.obb.intersectsOBB(b.obb,1e-10);possible.push({a:a.id,b:b.id,overlapMm:overlap.toArray(),orientedCandidate,rectangularOverlap:orientedCandidate&&a.rectangular&&b.rectangular});}
   }
-  return {sizeMm:size.toArray(),possible,orientedCount:possible.filter(p=>p.orientedCandidate).length};
+  return {sizeMm:size.toArray(),possible,orientedCount:possible.filter(p=>p.orientedCandidate).length,rectangularCount:possible.filter(p=>p.rectangularOverlap).length};
  }finally{disposeGroup(group);}
 }
 export async function meshExport(pieces:AssemblyPiece[],format:"obj"|"stl"){
