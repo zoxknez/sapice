@@ -31,6 +31,7 @@ export default async function BudgetPage({params}: {params: Promise<{locale: App
   const locale: AppLocale = routeLocale === "en" ? "en" : "sr";
   setRequestLocale(locale);
   const isSr = locale === "sr";
+  const entries = catalogEntries();
   const upgrades: Record<string, UpgradeHint> = {};
   for (const edge of upgradeEdges) {
     if (upgrades[edge.from]) continue;
@@ -51,9 +52,9 @@ export default async function BudgetPage({params}: {params: Promise<{locale: App
         <ol className="budget-scale" aria-label={isSr ? "Klase troška" : "Cost classes"}>
           {budgetClassValues.map((value) => <li key={value}>{taxonomyLabel("budgetClass", value, locale)}</li>)}
         </ol>
-        <BudgetBuilder locale={locale} entries={catalogEntries()} upgrades={upgrades} />
-        <ProcurementPlanner locale={locale} entries={catalogEntries()} />
-        <LocalProjects locale={locale} entries={catalogEntries()} />
+        <BudgetBuilder locale={locale} entries={entries} upgrades={upgrades} />
+        <ProcurementPlanner locale={locale} entries={entries} />
+        <LocalProjects locale={locale} entries={entries} />
         <TemplateConfigurator locale={locale} models={practicalModels.filter(eligibleTemplate)} />
       </div>
     </section>
