@@ -1,3 +1,4 @@
+import {auditLayout} from "@/lib/layout-audit";
 import {packCutParts,type NestablePart,type PackedSheet} from "@/lib/nesting";
 type Options=NonNullable<Parameters<typeof packCutParts>[1]>;
 const orders=["LONGEST","AREA","PERIMETER","WIDTH","HEIGHT"] as const;
@@ -6,7 +7,7 @@ export function optimizeSheets(parts:NestablePart[],options:Options){
   if(![options.sheetWidthMm??2500,options.sheetHeightMm??1250].every(n=>Number.isFinite(n)&&n>0&&n<=10000)||![options.marginMm??10,options.kerfMm??3].every(n=>Number.isFinite(n)&&n>=0&&n<=50))return null;
   let best:{order:typeof orders[number];sheets:PackedSheet[]}|null=null;
   for(const order of orders){
-    try{const sheets=packCutParts(parts,{...options,order});if(!best||sheets.length<best.sheets.length)best={order,sheets};}catch{/* infeasible layout */}
+    try{const sheets=packCutParts(parts,{...options,order});if(auditLayout(parts,sheets,options.kerfMm??3,options.marginMm??10).length===0&&(!best||sheets.length<best.sheets.length))best={order,sheets};}catch{/* infeasible layout */}
   }
   return best;
 }
