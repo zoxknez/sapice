@@ -8,14 +8,13 @@ import {useMemo} from "react";
 import type {AppLocale} from "@/i18n/routing";
 import type {CompiledPracticalModel} from "@/lib/practical/compiler";
 
-// User-entered supplier names must not become spreadsheet formulas.
-const csv = (value: string | number) => '"' + (typeof value === "string" && /^[\s]*[=+\-@]/.test(value) ? "'" + value : String(value)).replace(/"/g, '""') + '"';
+import {safeCsv} from "@/lib/safe-csv";
 export function downloadCutCsv(filename: string, rows: Array<Array<string | number>>) {
-  const content = "\uFEFF" + rows.map((row) => row.map(csv).join(";")).join("\r\n");
+  const content = safeCsv(rows);
   const url = URL.createObjectURL(new Blob([content], {type: "text/csv;charset=utf-8"}));
   const a = document.createElement("a");
   a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function CutOrder({compiled, locale}: {compiled: CompiledPracticalModel; locale: AppLocale}) {
   const sr = locale === "sr";
@@ -34,11 +33,11 @@ export function CutOrder({compiled, locale}: {compiled: CompiledPracticalModel; 
       <ul>{compiled.cutParts.map(part=><li key={part.id}><button type="button" disabled={blocked} onClick={()=>{
         const svg=partSvg(part);if(!svg)return;
         const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
-        const a=document.createElement("a");a.href=url;a.download=compiled.planFingerprint+"-"+part.id+".svg";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),0);
+        const a=document.createElement("a");a.href=url;a.download=compiled.planFingerprint+"-"+part.id+".svg";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
       }}>{sr?part.nameSr:part.nameEn} · {part.id} (SVG)</button>{" "}<button type="button" disabled={blocked || partDxf(part)===null} onClick={()=>{
         const dxf=partDxf(part);if(!dxf)return;
         const url=URL.createObjectURL(new Blob([dxf],{type:"application/dxf"}));
-        const a=document.createElement("a");a.href=url;a.download=compiled.planFingerprint+"-"+part.id+".dxf";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),0);
+        const a=document.createElement("a");a.href=url;a.download=compiled.planFingerprint+"-"+part.id+".dxf";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
       }}>DXF</button></li>)}</ul>
     </details>
     <StockOptimizer compiled={compiled} locale={locale}/>
