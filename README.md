@@ -220,6 +220,14 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - SVG thumbnail gradient IDs are scoped to individual rendered instances to avoid duplicate IDs across repeated cards. Added full-catalog projection and browser filtering regressions.
 - 31 isolated assertions passed against the exact fetched projection function (Git blob 2b10a071344a96931c69b2b8db9daf683070a410, TypeScript syntax removed for execution) with a synthetic fixture. Full catalog unit tests, browser tests, bundle transfer and device performance measurements remain unexecuted. Local release gate remains unavailable (DNS resolution failure, missing pnpm, Node 22.16.0 instead of declared Node 24). No measured performance percentage, new dependencies, new product modules or paid services.
 
+## Numerical calculator quality maintenance (2026-11-29)
+
+- Existing procurement optimizer rejects sub-0.001 quantities and skips overflowing nonnegative cost assignments without discarding representable alternatives. If no representable complete assignment remains, it returns INVALID. Pricing assumptions and supplier constraints are unchanged.
+- One-node thermal scenario uses a cancellation-resistant analytic update with expm1. Input domain is H > 0 through 100,000 W/K and C from 1 through 10^10 J/K, consistent with existing two-node parameter scale. Both thermal scenarios reject computed temperatures below absolute zero or above the existing two-node numerical ceiling of 300 °C; these are numerical/model bounds, not animal safety thresholds.
+- Two-node backward Euler uses the algebraically expanded determinant; applied-load calculations reject non-finite derived forces; beam calculations reject degenerate computed section properties. No structural, physical or field validation status is changed.
+- Shared bounded decimal hourly-series parser rejects malformed, non-finite and nondecimal entries, and limits text to 8192 characters. Existing 24/168-hour interfaces use it. Added numerical regression tests.
+- 32 isolated assertions passed on the exact fetched calculation functions with TypeScript syntax removed, using synthetic cases (scenarios.ts 28e11602419e8d64e48d5dc178dd3aa5410524e7; two-node-thermal.ts 3d2f217beb9eefbd8250b510e6a709e8dbf7d52e; procurement.ts b9e204e692249662ddbea26b22f03729ced426d9; hourly-series.ts db846c1adc164940972213beabc25e8d93da6711; static-scenarios.ts 3733428466c71cbc7f783da511db29961811a360). Full repository release gate and browser tests not executed. No physical validation or measured runtime speedup. No new product modules, dependencies, paid services or CI.
+
 ## Validation language
 
 Every model carries an explicit validation state:
