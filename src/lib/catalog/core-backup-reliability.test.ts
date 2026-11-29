@@ -12,7 +12,7 @@ describe("core backup reliability",()=>{
  it("rejects input that the downstream parsers would silently discard",()=>{
   expect(parseCoreBackup({version:1,workshop:{...emptyWorkshop,items:[{materialId:"x".repeat(101),quantity:1,unit:"PIECE",offcuts:[]}]}})).toBeNull();
   expect(parseCoreBackup({version:1,prices:{...emptyPriceProfile,prices:{constructor:1}}})).toBeNull();
-  expect(parseCoreBackup(JSON.parse(\'{"version":1,"prices":{"version":1,"currency":"RSD","prices":{"__proto__":1}}}\'))).toBeNull();
+  expect(parseCoreBackup(JSON.parse('{"version":1,"prices":{"version":1,"currency":"RSD","prices":{"__proto__":1}}}'))).toBeNull();
   expect(parseCoreBackup(backup)).toEqual(backup);
  });
  it("validates the stored projects version before collecting backup data",()=>{
