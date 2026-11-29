@@ -109,7 +109,7 @@ export function ModelCatalog({
 
   return (
     <>
-      <div className="filter-bar" aria-label={isSr ? "Filteri modela" : "Model filters"}>
+      <div className="filter-bar" role="group" aria-label={isSr ? "Filteri modela" : "Model filters"}>
         <label className="catalog-search">
           <span aria-hidden="true">⌕</span>
           <input type="search" value={query} onChange={(event) => update({query: event.target.value.slice(0, 100)})}
@@ -123,7 +123,7 @@ export function ModelCatalog({
             </button>
           ))}
         </div>
-        <div className="segmented">
+        <div className="segmented" role="group" aria-label={isSr?"Grejanje":"Heating"}>
           {(["all", "passive", "heated"] as const).map((value) => (
             <button type="button" key={value} className={heating === value ? "active" : ""} aria-pressed={heating === value} onClick={() => update({heating: value})}>
               {value === "all" ? (isSr ? "Svi tipovi" : "All heating") : value === "heated" ? (isSr ? "Grejani" : "Heated") : (isSr ? "Pasivni" : "Passive")}
