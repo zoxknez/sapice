@@ -119,6 +119,7 @@ function WorksheetBody({
 
         {status!=="READY"&&status!=="LOADING"&&<p role="status" className="warn-text">{isSr?"Izmene nisu sačuvane lokalno. Prethodni zapis je zaštićen; trenutni rad možete izvesti u JSON.":"Changes are not saved locally. The previous record is protected; export current work as JSON."}</p>}
         <fieldset className="prototype-draft-fields" disabled={status==="LOADING"}>
+        <legend className="sr-only">{isSr?"Podaci i zabeležene provere":"Data and recorded checks"}</legend>
         <div className="prototype-form-grid">
           <label>
             <span>{isSr ? "ID / naziv prototipa" : "Prototype ID / name"}</span>
@@ -183,7 +184,7 @@ function WorksheetBody({
               type="number"
               min="0"
               max="100"
-              step="1"
+              step="any"
               value={state.insideRhPct}
               onChange={(event) => setField("insideRhPct", event.target.value)}
             />
@@ -231,6 +232,7 @@ function WorksheetBody({
           <label>
             <span>{isSr ? "Napomene sa posmatranja" : "Observation notes"}</span>
             <textarea
+              maxLength={10000}
               rows={5}
               value={state.observationNotes}
               onChange={(event) => setField("observationNotes", event.target.value)}
