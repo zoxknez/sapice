@@ -205,6 +205,14 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Build mode resumes the first incomplete step after hydration, locks background body scrolling while open, retains keyboard focus handling and exposes storage warnings. Mobile worksheet fields and existing checklists use targeted reflow and larger touch targets.
 - Added unit and mobile browser regressions. Exact source copy of prototype-draft.ts (Git blob 9871d4ce9dd25c02b5d45174b632d82b9caf6bc3) compiled under strict TypeScript with only local import relocation and copied validDate helper; 24 isolated Node assertions passed. Full repository gate and browser/device runs remain unexecuted: git ls-remote DNS failure, Node 22.16.0, pnpm absent. No new product modules, model changes, dependencies, APIs, paid services or paid CI.
 
+## Offline and backup reliability maintenance (2026-11-29)
+
+- Core backup validation rejects invalid material IDs and reserved price keys before normalization, verifies the stored project schema version, and uses the same 8 MB byte limit for import/export. The confirmation snapshot is checked against current included categories before writes. Rollback is restricted to successful writes and avoids knowingly replacing concurrent external changes; this is best-effort localStorage protection, not an atomic transaction.
+- Local backup file selection ignores superseded asynchronous reads. Cache clearing preserves previously cached required offline pages/scripts while removing additional assets and visited-page caches.
+- Service worker v9 validates required offline responses and tolerates CacheStorage read/write failures without blocking usable network responses; offline cache failure produces a controlled 503. No full offline application claim.
+- Vault download/delete checks current archive metadata within the same IndexedDB transaction; unreadable metadata is reported. No change to existing archive schema.
+- Added core backup and service worker regression tests. Six isolated assertions passed against the exact fetched public/sw.js Git blob 8601daa3723589c3ba75727c83b46f7c867acb6e with mocked fetch, CacheStorage and URL/Response. Full repository tests, browser IndexedDB and device checks remain unexecuted (GitHub DNS failure, pnpm absent, Node 22.16.0 rather than declared Node 24). No new product module, dependency, service, paid API or paid CI.
+
 ## Validation language
 
 Every model carries an explicit validation state:

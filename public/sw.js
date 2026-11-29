@@ -1,4 +1,4 @@
-const CACHE_VERSION = "sapice-v8";
+const CACHE_VERSION = "sapice-v9";
 const STATIC_CACHE = `${CACHE_VERSION}:static`;
 const PAGE_CACHE = `${CACHE_VERSION}:pages`;
 const STATIC_SEED = [
@@ -15,7 +15,13 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(STATIC_CACHE);
     // Offline fallbacks are required; optional assets must not prevent installation.
-    await cache.addAll(OFFLINE_REQUIRED.map(path=>new Request(path,{cache:"reload"})));
+    const required=await Promise.all(OFFLINE_REQUIRED.map(async path=>{
+      const request=new Request(path,{cache:"reload"});
+      const response=await fetch(request);
+      if(!cacheable(response))throw Error("Required offline response is not cacheable: "+path);
+      return [request,response];
+    }));
+    for(const [request,response] of required)await cache.put(request,response);
     await Promise.allSettled(STATIC_SEED.filter(path=>!path.endsWith("/offline")).map(async path=>{
       const response=await fetch(path,{cache:"reload"});
       if(cacheable(response))await cache.put(path,response);
@@ -33,11 +39,13 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
+async function matchCache(cacheName,request){
+  try{return await (await caches.open(cacheName)).match(request);}catch{return undefined;}
+}
 async function store(cacheName,request,response,maxEntries){
   if(!cacheable(response))return;
   try{
     const cache=await caches.open(cacheName);
-    await cache.delete(request);
     await cache.put(request,response);
     const keys=await cache.keys();
     const evictable=keys.filter(key=>cacheName!==STATIC_CACHE||!OFFLINE_REQUIRED.includes(new URL(key.url).pathname));
@@ -53,10 +61,9 @@ self.addEventListener("fetch",(event)=>{
   // The standalone vault is seeded with the worker and needs no Next runtime.
   if(!url.search && ["/offline-vault.html","/offline-vault.js","/offline-inspection.html","/offline-inspection.js"].includes(url.pathname)){
     event.respondWith((async()=>{
-      const cache=await caches.open(STATIC_CACHE);
-      const saved=await cache.match(request);
+      const saved=await matchCache(STATIC_CACHE,request);
       if(saved)return saved;
-      try{const response=await fetch(request);if(cacheable(response))await cache.put(request,response.clone());return response;}catch{return new Response("Offline vault unavailable",{status:503});}
+      try{const response=await fetch(request);await store(STATIC_CACHE,request,response.clone(),500);return response;}catch{return new Response("Offline resource unavailable",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}});}
     })());return;
   }
   // Never store RSC payloads, arbitrary personalized query URLs, or third-party data.
@@ -67,8 +74,7 @@ self.addEventListener("fetch",(event)=>{
         await store(PAGE_CACHE,request,response.clone(),100);
         return response;
       }catch{
-        const page=await caches.open(PAGE_CACHE),seed=await caches.open(STATIC_CACHE);
-        return (await page.match(request))||(await seed.match(request))||(await seed.match(url.pathname.startsWith("/en")?"/en/offline":"/sr/offline"))||new Response("Offline",{status:503,headers:{"Content-Type":"text/plain"}});
+        return (await matchCache(PAGE_CACHE,request))||(await matchCache(STATIC_CACHE,request))||(await matchCache(STATIC_CACHE,url.pathname.startsWith("/en")?"/en/offline":"/sr/offline"))||new Response("Offline",{status:503,headers:{"Content-Type":"text/plain"}});
       }
     })());
     return;
@@ -76,8 +82,7 @@ self.addEventListener("fetch",(event)=>{
   if(["style","script","image","font"].includes(request.destination)&&!url.search&&
     (url.pathname.startsWith("/_next/static/")||/^\/(icon[^/]*|images\/.*)$/.test(url.pathname))){
     event.respondWith((async()=>{
-      const cache=await caches.open(STATIC_CACHE);
-      const cached=await cache.match(request);
+      const cached=await matchCache(STATIC_CACHE,request);
       if(cached)return cached;
       try{
         const response=await fetch(request);
