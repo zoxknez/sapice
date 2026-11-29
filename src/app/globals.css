@@ -3480,3 +3480,22 @@ main:focus { outline: none; }
 }
 
 .viewer.viewer-failure { display: grid; align-content: center; justify-items: start; gap: 12px; min-height: 220px; height: auto; padding: 20px; overflow-wrap: anywhere; }
+
+
+.prototype-draft-fields { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+.prototype-draft-fields > * { min-width: 0; }
+@media screen and (max-width: 640px) {
+  .prototype-identity { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .prototype-identity > div, .prototype-identity strong { min-width: 0; overflow-wrap: anywhere; }
+  .prototype-form-grid, .prototype-notes-grid { grid-template-columns: minmax(0,1fr); }
+  .prototype-form-grid label, .prototype-notes-grid label { min-width: 0; }
+  .prototype-form-grid input, .prototype-notes-grid textarea { width: 100%; max-width: 100%; min-width: 0; font-size: 16px; min-height: 44px; }
+  .prototype-checklist label, .field-checklist .check-line, .focus-complete { min-height: 44px; }
+  .prototype-checklist input, .field-checklist .check-line input, .focus-complete input { flex: none; }
+  .field-checklist fieldset { min-inline-size: 0; }
+  .field-context > * { min-width: 0; }
+  .field-context select { font-size: 16px; min-height: 44px; max-width: 100%; }
+  .step-focus-link { min-height: 44px; display: inline-flex; align-items: center; }
+  .prototype-actions > button { min-height: 44px; white-space: normal; }
+  .build-focus-card { overflow-y: auto; overscroll-behavior: contain; }
+}

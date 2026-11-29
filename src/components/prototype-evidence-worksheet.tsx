@@ -1,60 +1,10 @@
 "use client";
 
-import {useEffect, useMemo, useState} from "react";
+import {useMemo} from "react";
+import {useLocalDraft} from "@/lib/use-local-draft";
 import type {AppLocale} from "@/i18n/routing";
 
-type ChecklistKey =
-  | "structureStable"
-  | "noSharpEdges"
-  | "insulationEnclosed"
-  | "roofSecured"
-  | "interiorDry"
-  | "ventilationObserved"
-  | "noVisibleCondensation"
-  | "entranceClear"
-  | "beddingDry"
-  | "heatingProductChecked";
-
-type EvidenceState = {
-  prototypeId: string;
-  buildDate: string;
-  observationDate: string;
-  outsideTempC: string;
-  insideTempC: string;
-  insideRhPct: string;
-  observationHours: string;
-  deviationNotes: string;
-  observationNotes: string;
-  checklist: Record<ChecklistKey, boolean>;
-};
-
-const emptyChecklist: Record<ChecklistKey, boolean> = {
-  structureStable: false,
-  noSharpEdges: false,
-  insulationEnclosed: false,
-  roofSecured: false,
-  interiorDry: false,
-  ventilationObserved: false,
-  noVisibleCondensation: false,
-  entranceClear: false,
-  beddingDry: false,
-  heatingProductChecked: false
-};
-
-function initialState(): EvidenceState {
-  return {
-    prototypeId: "",
-    buildDate: "",
-    observationDate: "",
-    outsideTempC: "",
-    insideTempC: "",
-    insideRhPct: "",
-    observationHours: "",
-    deviationNotes: "",
-    observationNotes: "",
-    checklist: {...emptyChecklist}
-  };
-}
+import {initialState,parseEvidenceDraft,evidenceMeasurementsValid,type EvidenceState,type ChecklistKey} from "@/lib/prototype-draft";
 
 function downloadJson(filename: string, payload: unknown) {
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -67,10 +17,12 @@ function downloadJson(filename: string, payload: unknown) {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function PrototypeEvidenceWorksheet({
+type WorksheetProps={locale:AppLocale;modelId:string;modelVersion:string;compilerVersion:string;planFingerprint:string;heated:boolean};
+export function PrototypeEvidenceWorksheet(props:WorksheetProps){return <WorksheetBody key={props.modelId+":"+props.planFingerprint} {...props}/>;}
+function WorksheetBody({
   locale,
   modelId,
   modelVersion,
@@ -87,37 +39,8 @@ export function PrototypeEvidenceWorksheet({
 }) {
   const isSr = locale === "sr";
   const storageKey = `sapice:prototype-evidence:${modelId}:${planFingerprint}`;
-  const [state, setState] = useState<EvidenceState>(initialState);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      const raw = window.localStorage.getItem(storageKey);
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw) as Partial<EvidenceState>;
-          setState({
-            ...initialState(),
-            ...parsed,
-            checklist: {
-              ...emptyChecklist,
-              ...(parsed.checklist ?? {})
-            }
-          });
-        } catch {
-          // Corrupt local evidence drafts are ignored.
-        }
-      }
-      setHydrated(true);
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [storageKey]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    window.localStorage.setItem(storageKey, JSON.stringify(state));
-  }, [hydrated, state, storageKey]);
+  const {value:state,status,update:setState}=useLocalDraft(storageKey,initialState,parseEvidenceDraft);
+  const validMeasurements=evidenceMeasurementsValid(state);
 
   const checks = useMemo(() => {
     const common: Array<[ChecklistKey, string, string]> = [
@@ -150,6 +73,7 @@ export function PrototypeEvidenceWorksheet({
   }
 
   function exportEvidence() {
+    if(status==="LOADING"||!validMeasurements)return;
     downloadJson(
       `sapice-${modelId}-${planFingerprint}-prototype-evidence.json`,
       {
@@ -193,10 +117,14 @@ export function PrototypeEvidenceWorksheet({
           <div><span>{isSr ? "ID PLANA" : "PLAN ID"}</span><strong><code>{planFingerprint}</code></strong></div>
         </div>
 
+        {status!=="READY"&&status!=="LOADING"&&<p role="status" className="warn-text">{isSr?"Izmene nisu sačuvane lokalno. Prethodni zapis je zaštićen; trenutni rad možete izvesti u JSON.":"Changes are not saved locally. The previous record is protected; export current work as JSON."}</p>}
+        <fieldset className="prototype-draft-fields" disabled={status==="LOADING"}>
+        <legend className="sr-only">{isSr?"Podaci i zabeležene provere":"Data and recorded checks"}</legend>
         <div className="prototype-form-grid">
           <label>
             <span>{isSr ? "ID / naziv prototipa" : "Prototype ID / name"}</span>
             <input
+              maxLength={200}
               value={state.prototypeId}
               onChange={(event) => setField("prototypeId", event.target.value)}
               placeholder={isSr ? "npr. P-001" : "e.g. P-001"}
@@ -256,7 +184,7 @@ export function PrototypeEvidenceWorksheet({
               type="number"
               min="0"
               max="100"
-              step="1"
+              step="any"
               value={state.insideRhPct}
               onChange={(event) => setField("insideRhPct", event.target.value)}
             />
@@ -292,6 +220,7 @@ export function PrototypeEvidenceWorksheet({
           <label>
             <span>{isSr ? "Odstupanja od plana" : "Deviations from plan"}</span>
             <textarea
+              maxLength={10000}
               rows={5}
               value={state.deviationNotes}
               onChange={(event) => setField("deviationNotes", event.target.value)}
@@ -303,6 +232,7 @@ export function PrototypeEvidenceWorksheet({
           <label>
             <span>{isSr ? "Napomene sa posmatranja" : "Observation notes"}</span>
             <textarea
+              maxLength={10000}
               rows={5}
               value={state.observationNotes}
               onChange={(event) => setField("observationNotes", event.target.value)}
@@ -313,14 +243,17 @@ export function PrototypeEvidenceWorksheet({
           </label>
         </div>
 
+        </fieldset>
+        {!validMeasurements&&<p role="status" className="warn-text">{isSr?"Proverite datume i merene vrednosti. Vlažnost mora biti 0–100%, trajanje nenegativno, a datum posmatranja ne sme prethoditi izradi.":"Check dates and measurements. Humidity must be 0–100%, duration non-negative, and observation cannot precede construction."}</p>}
         <div className="prototype-actions">
-          <button type="button" className="button primary" onClick={exportEvidence}>
+          <button type="button" className="button primary" disabled={status==="LOADING"||!validMeasurements} onClick={exportEvidence}>
             {isSr ? "Izvezi JSON sa dokazima" : "Export evidence JSON"}
           </button>
           <button
             type="button"
             className="button secondary"
-            onClick={() => setState(initialState())}
+            disabled={status==="LOADING"}
+            onClick={() => {if(window.confirm(isSr?"Obrisati sadržaj radnog lista?":"Clear the worksheet contents?"))setState(initialState());}}
           >
             {isSr ? "Očisti lokalni radni list" : "Clear local worksheet"}
           </button>
