@@ -26,6 +26,14 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
   const [options,setOptions]=useState<ViewOptions>(completeView);
   const [notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
   const [ar,setAr]=useState(false);
+  const [stage,setStage]=useState(4),[playing,setPlaying]=useState(false);
+  const staged=useMemo(()=>assembly?.filter(p=>stage===4||stage>=1&&p.layer==="shell"&&!p.roof||stage>=2&&p.layer==="insulation"&&!p.roof||stage>=3&&(p.layer==="lining"||p.layer==="divider")&&!p.roof)??null,[assembly,stage]);
+  useEffect(()=>{
+    if(!playing)return;
+    const timers=[1,2,3,4].map(n=>window.setTimeout(()=>{setStage(n);if(n===4)setPlaying(false);},n*1100));
+    return()=>timers.forEach(window.clearTimeout);
+  },[playing]);
+  const stages=sr?["Početak","Spoljne ploče","Izolacija","Obloge i pregrade","Kompletan prikaz sa krovom"]:["Start","Outer panels","Insulation","Lining and dividers","Full view with roof"];
   const part=compiled.cutParts.find(p=>p.id===id);
   const e=compiled.envelope;
   const span=Math.max(0.25,(part?Math.max(part.widthMm,part.heightMm,part.thicknessMm):Math.max(e.widthMm,e.depthMm,e.heightMm))/1000);
@@ -49,6 +57,11 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
   return <>
     {compiled.cutParts.length>0&&<label><span>{sr?"Prikaz":"View"}</span><select value={id} onChange={event=>setId(event.target.value)}>{assembly&&<option value="assembly">{sr?"Sklop ploča i izolacije":"Panel and insulation assembly"}</option>}{compiled.cutParts.map(p=><option key={p.id} value={p.id}>{sr?p.nameSr:p.nameEn} × {p.quantity}</option>)}</select></label>}
     {assembled&&<>
+      <fieldset><legend>{sr?"Redosled prikaza slojeva":"Layer visualization sequence"}</legend>
+        <label><span>{stages[stage]}</span><input type="range" min={0} max={4} step={1} value={stage} onChange={e=>{setPlaying(false);setStage(Number(e.target.value));}}/></label>
+        <button type="button" onClick={()=>{if(playing){setPlaying(false);}else{setStage(0);setPlaying(true);}}}>{playing?(sr?"Zaustavi":"Stop"):(sr?"Pokreni prikaz":"Play sequence")}</button>
+        <p>{sr?"Vizuelni pregled slojeva, ne redosled bezbednog sklapanja ili zamena za uputstvo.":"Visual layer overview, not a safe assembly order or substitute for the guide."}</p>
+      </fieldset>
       {([["roof","Krov","Roof"],["insulation","Izolacija","Insulation"],["lining","Unutrašnja obloga","Lining"]] as const).map(([key,ss,ee])=><label key={key} className="check-line"><input type="checkbox" checked={options[key]} onChange={ev=>setOptions(old=>({...old,[key]:ev.target.checked}))}/>{sr?ss:ee}</label>)}
       <label><span>{sr?"Razmak delova (mm)":"Exploded spacing (mm)"}: {Math.round(options.exploded*1000)}</span><input type="range" min={0} max={200} step={10} value={options.exploded*1000} onChange={ev=>setOptions(old=>({...old,exploded:Number(ev.target.value)/1000}))}/></label>
       <button type="button" disabled={busy} onClick={exportGlb}>{busy?(sr?"Izvoz…":"Exporting…"):(sr?"Izvezi sklop (GLB)":"Export assembly (GLB)")}</button>
@@ -60,7 +73,7 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
     <div style={{height:360}} aria-label={sr?"Rotirajući 3D pregled":"Rotatable 3D preview"}>
       <Canvas key={id} camera={{position:[span*1.7,target[1]+span*1.2,span*2.3],fov:45}} dpr={[1,1.5]} frameloop="demand" fallback={<p>{sr?"WebGL nije dostupan; koristite tehnički crtež.":"WebGL unavailable; use the technical drawing."}</p>}>
         <ambientLight intensity={1.2}/><directionalLight position={[3,5,4]} intensity={2}/>
-        {assembled?<LayeredAssembly pieces={assembly} options={options}/>:part?<PartMesh part={part}/>:<mesh><boxGeometry args={[e.widthMm/1000,e.heightMm/1000,e.depthMm/1000]}/><meshStandardMaterial wireframe color="#6595a3"/></mesh>}
+        {assembled&&staged?<LayeredAssembly pieces={staged} options={options}/>:part?<PartMesh part={part}/>:<mesh><boxGeometry args={[e.widthMm/1000,e.heightMm/1000,e.depthMm/1000]}/><meshStandardMaterial wireframe color="#6595a3"/></mesh>}
         <OrbitControls makeDefault target={target} enablePan enableZoom/>
       </Canvas>
     </div>
