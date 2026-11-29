@@ -3,6 +3,9 @@ import {setRequestLocale} from "next-intl/server";
 import type {AppLocale} from "@/i18n/routing";
 import {localizedMetadata} from "@/lib/seo";
 import {catalogEntries} from "@/lib/catalog/page-data";
+import {practicalModels} from "@/data/practical-models";
+import {eligibleTemplate} from "@/lib/practical/configurator";
+import {TemplateConfigurator} from "@/components/practical/template-configurator";
 import {BudgetBuilder, type UpgradeHint} from "@/components/budget-builder";
 import {upgradeEdges, upgradeChain} from "@/data/upgrades";
 import {catalogEntry} from "@/lib/catalog/entries";
@@ -47,6 +50,7 @@ export default async function BudgetPage({params}: {params: Promise<{locale: App
           {budgetClassValues.map((value) => <li key={value}>{taxonomyLabel("budgetClass", value, locale)}</li>)}
         </ol>
         <BudgetBuilder locale={locale} entries={catalogEntries()} upgrades={upgrades} />
+        <TemplateConfigurator locale={locale} models={practicalModels.filter(eligibleTemplate)} />
       </div>
     </section>
   );
