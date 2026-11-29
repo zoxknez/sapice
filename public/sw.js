@@ -1,86 +1,78 @@
-const CACHE_VERSION = "sapice-v4";
+const CACHE_VERSION = "sapice-v5";
 const STATIC_CACHE = `${CACHE_VERSION}:static`;
 const PAGE_CACHE = `${CACHE_VERSION}:pages`;
 const STATIC_SEED = [
-  "/sr",
-  "/en",
-  "/sr/offline",
-  "/en/offline",
-  "/sr/hitno",
-  "/en/emergency",
-  "/manifest-sr.webmanifest",
-  "/manifest-en.webmanifest",
-  "/icon.svg",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/icon-maskable-512.png"
+  "/sr","/en","/sr/offline","/en/offline","/sr/hitno","/en/emergency",
+  "/manifest-sr.webmanifest","/manifest-en.webmanifest","/icon.svg","/icon-192.png","/icon-512.png","/icon-maskable-512.png"
 ];
+const publicPage = (url) => /^\/(sr|en)(\/|$)/.test(url.pathname) && !url.search;
+const cacheable = (response) => response.ok && !response.redirected &&
+  response.status === 200 && !/\b(no-store|private)\b/i.test(response.headers.get("cache-control") || "") &&
+  response.headers.get("vary") !== "*";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(STATIC_CACHE)
-      .then((cache) => cache.addAll(STATIC_SEED))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(STATIC_CACHE);
+    // Offline fallbacks are required; optional assets must not prevent installation.
+    await cache.addAll(["/sr/offline","/en/offline"]);
+    await Promise.allSettled(STATIC_SEED.filter(path=>!path.endsWith("/offline")).map(async path=>{
+      const response=await fetch(path,{cache:"reload"});
+      if(cacheable(response))await cache.put(path,response);
+    }));
+    // Do not force takeover while an older page is still open.
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => !key.startsWith(CACHE_VERSION))
-            .map((key) => caches.delete(key))
-        )
-      )
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async()=>{
+    for(const key of await caches.keys()){
+      if(/^sapice-v\d+:(static|pages)$/.test(key)&&key!==STATIC_CACHE&&key!==PAGE_CACHE)await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  if (request.method !== "GET") return;
+async function store(cacheName,request,response,maxEntries){
+  if(!cacheable(response))return;
+  try{
+    const cache=await caches.open(cacheName);
+    await cache.delete(request);
+    await cache.put(request,response);
+    const keys=await cache.keys();
+    for(const key of keys.slice(0,Math.max(0,keys.length-maxEntries)))await cache.delete(key);
+  }catch{/* storage quota or unsupported response: keep network response usable */}
+}
 
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
-
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(PAGE_CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match(request);
-          if (cached) return cached;
-          const fallback = url.pathname.startsWith("/en") ? "/en/offline" : "/sr/offline";
-          return caches.match(fallback);
-        })
-    );
+self.addEventListener("fetch",(event)=>{
+  const request=event.request;
+  if(request.method!=="GET")return;
+  const url=new URL(request.url);
+  if(url.origin!==self.location.origin||url.pathname.startsWith("/api/")||request.headers.has("authorization")||request.headers.has("range"))return;
+  // Never store RSC payloads, arbitrary personalized query URLs, or third-party data.
+  if(request.mode==="navigate"&&publicPage(url)){
+    event.respondWith((async()=>{
+      try{
+        const response=await fetch(request);
+        await store(PAGE_CACHE,request,response.clone(),100);
+        return response;
+      }catch{
+        const page=await caches.open(PAGE_CACHE),seed=await caches.open(STATIC_CACHE);
+        return (await page.match(request))||(await seed.match(request))||(await seed.match(url.pathname.startsWith("/en")?"/en/offline":"/sr/offline"))||new Response("Offline",{status:503,headers:{"Content-Type":"text/plain"}});
+      }
+    })());
     return;
   }
-
-  if (["style", "script", "image", "font"].includes(request.destination)) {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        const network = fetch(request)
-          .then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
-          .catch(() => cached);
-
-        return cached || network;
-      })
-    );
+  if(["style","script","image","font"].includes(request.destination)&&!url.search&&
+    (url.pathname.startsWith("/_next/static/")||/^\/(icon[^/]*|images\/.*)$/.test(url.pathname))){
+    event.respondWith((async()=>{
+      const cache=await caches.open(STATIC_CACHE);
+      const cached=await cache.match(request);
+      if(cached)return cached;
+      try{
+        const response=await fetch(request);
+        await store(STATIC_CACHE,request,response.clone(),500);
+        return response;
+      }catch{return new Response("",{status:503});}
+    })());
   }
 });
