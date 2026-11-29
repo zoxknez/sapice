@@ -1,6 +1,7 @@
 "use client";
 import {useMemo,useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
+import {parseHourlySeries,MAX_HOURLY_SERIES_CHARS} from "@/lib/practical/hourly-series";
 import {twoNodeScenario,type ThermalNodeInputs} from "@/lib/practical/two-node-thermal";
 import {downloadCutCsv} from "@/components/practical/cut-order";
 const fields: Array<[keyof ThermalNodeInputs,string,string]>= [
@@ -19,10 +20,10 @@ export function TwoNodeScenario({locale}:{locale:AppLocale}){
  const [duration,setDuration]=useState(24),[vent,setVent]=useState("");
  const curve=useMemo(()=>{
   const p=Object.fromEntries(fields.map(([key])=>[key,values[key]?.trim()?Number(values[key]):NaN])) as ThermalNodeInputs;
-  const series=[outside,airGain,massGain].map(s=>s.trim()?s.trim().split(/\s+/).map(Number):[]);
-  const variable=vent.trim()?vent.trim().split(/\s+/).map(Number):null;
-  if(series.some(x=>x.length!==duration)||(variable&&variable.length!==duration))return null;
-  const hours=series[0].map((outsideC,i)=>({outsideC,airGainW:series[1][i],massGainW:series[2][i],additionalAirOutsideWk:variable?.[i]}));
+  const temps=parseHourlySeries(outside,duration),air=parseHourlySeries(airGain,duration),mass=parseHourlySeries(massGain,duration);
+  const variable=vent.trim()?parseHourlySeries(vent,duration):null;
+  if(!temps||!air||!mass||(vent.trim()&&!variable))return null;
+  const hours=temps.map((outsideC,i)=>({outsideC,airGainW:air[i],massGainW:mass[i],additionalAirOutsideWk:variable?.[i]}));
   const fine=twoNodeScenario(p,hours,30),coarse=twoNodeScenario(p,hours,60);
   if(!fine||!coarse)return null;
   return {fine,delta:Math.max(...fine.flatMap((v,i)=>[Math.abs(v.airC-coarse[i].airC),Math.abs(v.massC-coarse[i].massC)]))};
@@ -34,9 +35,9 @@ export function TwoNodeScenario({locale}:{locale:AppLocale}){
  return <details className="budget-panel"><summary>{sr?"Napredni termički scenario sa dva čvora":"Advanced two-node thermal scenario"}</summary>
   <p>{sr?"Odvojeni bilansi vazduha i efektivne toplotne mase. Parametre unesite na osnovu nezavisnih procena/merenja. Nema podrazumevane toplote životinje, grejanja niti preporuke bezbedne temperature.":"Separate air and effective thermal-mass balances. Enter independently estimated/measured parameters. No default animal heat, heating or safe temperature recommendation."}</p>
   <label><span>{sr?"Trajanje (sati)":"Duration (hours)"}</span><select value={duration} onChange={e=>setDuration(Number(e.target.value))}><option value={24}>24</option><option value={168}>168</option></select></label>
-  <label><span>{sr?"Dodatni satni gubici vazduha (W/K), opciono":"Additional hourly air conductance (W/K), optional"}</span><textarea rows={2} value={vent} onChange={e=>setVent(e.target.value)}/></label><p>{sr?"Prazno znači bez dodatnog gubitka iznad unetog osnovnog koeficijenta; nije automatski proračun ventilacije.":"Blank means no additional conductance above the specified baseline, not automatic ventilation calculation."}</p>
+  <label><span>{sr?"Dodatni satni gubici vazduha (W/K), opciono":"Additional hourly air conductance (W/K), optional"}</span><textarea maxLength={MAX_HOURLY_SERIES_CHARS} rows={2} value={vent} onChange={e=>setVent(e.target.value)}/></label><p>{sr?"Prazno znači bez dodatnog gubitka iznad unetog osnovnog koeficijenta; nije automatski proračun ventilacije.":"Blank means no additional conductance above the specified baseline, not automatic ventilation calculation."}</p>
   {fields.map(([key,ss,ee])=><label key={key}><span>{sr?ss:ee}</span><input type="number" step="any" value={values[key]??""} onChange={e=>setValues(prev=>({...prev,[key]:e.target.value}))}/></label>)}
-  {([[outside,setOutside,"Satne spoljne temperature (°C)","Hourly outdoor temperatures (°C)"],[airGain,setAirGain,"Satni dobici vazduha (W)","Hourly air heat gains (W)"],[massGain,setMassGain,"Satni dobici mase (W)","Hourly mass heat gains (W)"]] as const).map(([value,set,ss,ee])=><label key={ee}><span>{sr?ss:ee} · {sr?"razmaci":"spaces"}</span><textarea rows={2} value={value} onChange={e=>set(e.target.value)}/></label>)}
+  {([[outside,setOutside,"Satne spoljne temperature (°C)","Hourly outdoor temperatures (°C)"],[airGain,setAirGain,"Satni dobici vazduha (W)","Hourly air heat gains (W)"],[massGain,setMassGain,"Satni dobici mase (W)","Hourly mass heat gains (W)"]] as const).map(([value,set,ss,ee])=><label key={ee}><span>{sr?ss:ee} · {sr?"razmaci":"spaces"}</span><textarea maxLength={MAX_HOURLY_SERIES_CHARS} rows={2} value={value} onChange={e=>set(e.target.value)}/></label>)}
   {curve?<div role="status">
    <svg viewBox="0 0 480 220" width="100%" role="img" aria-label={sr?"Temperatura vazduha i mase po satima":"Hourly air and mass temperature"}>
     <line x1={35} y1={180} x2={465} y2={180} stroke="currentColor"/><line x1={35} y1={30} x2={35} y2={180} stroke="currentColor"/>
