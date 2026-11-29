@@ -77,6 +77,6 @@ export function parseEvidenceDraft(input:unknown):EvidenceState|null{
 }
 /** Do not infer measurements from missing data. Drafts may be incomplete. */
 export function evidenceMeasurementsValid(state:EvidenceState){
- const numeric=(value:string,min:number,max:number)=>value===""||value.trim()!==""&&Number.isFinite(Number(value))&&Number(value)>=min&&Number(value)<=max;
+ const numeric=(value:string,min:number,max:number)=>value===""||/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)&&Number.isFinite(Number(value))&&Number(value)>=min&&Number(value)<=max;
  return (!state.buildDate||validDate(state.buildDate))&&(!state.observationDate||validDate(state.observationDate))&&(!state.buildDate||!state.observationDate||state.observationDate>=state.buildDate)&&numeric(state.insideRhPct,0,100)&&numeric(state.observationHours,0,Number.MAX_SAFE_INTEGER)&&numeric(state.outsideTempC,-273.15,Number.MAX_SAFE_INTEGER)&&numeric(state.insideTempC,-273.15,Number.MAX_SAFE_INTEGER);
 }
