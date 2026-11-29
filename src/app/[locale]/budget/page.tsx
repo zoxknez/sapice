@@ -2,7 +2,7 @@ import type {Metadata} from "next";
 import {setRequestLocale} from "next-intl/server";
 import type {AppLocale} from "@/i18n/routing";
 import {localizedMetadata} from "@/lib/seo";
-import {catalogEntries, materialOptions} from "@/lib/catalog/page-data";
+import {catalogEntries} from "@/lib/catalog/page-data";
 import {BudgetBuilder, type UpgradeHint} from "@/components/budget-builder";
 import {upgradeEdges} from "@/data/upgrades";
 import {catalogEntry} from "@/lib/catalog/entries";
@@ -46,7 +46,7 @@ export default async function BudgetPage({params}: {params: Promise<{locale: App
         <ol className="budget-scale" aria-label={isSr ? "Klase troška" : "Cost classes"}>
           {budgetClassValues.map((value) => <li key={value}>{taxonomyLabel("budgetClass", value, locale)}</li>)}
         </ol>
-        <BudgetBuilder locale={locale} entries={catalogEntries()} materials={materialOptions()} upgrades={upgrades} />
+        <BudgetBuilder locale={locale} entries={catalogEntries()} upgrades={upgrades} />
       </div>
     </section>
   );
