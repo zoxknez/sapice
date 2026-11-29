@@ -137,10 +137,26 @@ Each entry below is formatted as: **claim** · source ID · scope · where used 
 - Used in: heated engineered models, guides, validation rules
 - Limitations: Šapice only reserves a provision zone for a purpose-built product. It never specifies wiring or a DIY heater.
 
+## Measured environmental screening and gallery (2026-11-29)
+
+- `npl-dew-point-magnus`: NPL equation 2, liquid water (17.62, 243.12 °C). Used for a measured-air/surface dew-point screening; inputs limited to 0–60 °C, RH (0,100], derived dew point >= -45 °C. The 2 °C caution margin is an explicit UI assumption, not an NPL standard. No freezing-surface or interstitial moisture prediction.
+- `gov-uk-dog-kennel-ventilation`: qualitative ventilation without excessive localised draughts or humidity. Commercial kennel guidance is not a small-house ventilation design standard. ACH = independently measured volumetric flow / independently measured clear volume; no prescribed airflow or vent area.
+- `humane-world-pets-cold` and `alleycat-providing-shelter`: adequate space and appropriate shelter volume. Measured minimum chamber dimensions are user-selected geometric filters, not animal-size formulas or welfare certification.
+- `alleycat-shelter-gallery`, `alleycatadvocates-winter-shelters`: external shelter examples only, not verified builds of Šapice models.
+
+## Regional reference prices (retrieved 2026-11-29)
+
+Source snapshots are examples, not live quotes; confirm VAT, availability, exact SKU, grade, sheet format and packaging. They are not applied automatically and cannot establish a complete budget.
+- Pinoles, OSB/3 Kronospan 2500 × 1250 × 12 mm, 1119 RSD/m²; sales unit 3.125 m² board: https://www.pinoles.com/proizvod/kb12-osb3-125x250/
+- Varnica Komerc, OSB 2500 × 1250 × 12 mm, 2280 RSD displayed; verify grade and selling unit: https://varnicakomerc.rs/product/osb-ploca-12mm-2500x1250mm/
+- Velog, EPS AF 17gr 30 mm 500 × 1000 mm, 234 RSD/m²: https://velog.rs/termoizolacija
+- Stancomp, XPS 30 mm 1250 × 600 mm, 545 RSD/m², sold in 10.5 m² packs: https://stancomp.rs/product?slug=stirodur-3cm
+- Domis Enterijeri, XPS 50 mm 1250 × 600 mm, 632 RSD/m²: https://domisenterijeri.com/proizvod/stirodur-5cm-trajno-niska-cena
+
 ## Claims Šapice deliberately does not make
 
 - No "safe to X °C" rating for any model, practical or engineered.
 - No U-value when any layer has an unknown λ (`INCOMPLETE` or `UNAVAILABLE` thermal status).
 - No thermal calculation for emergency wraps, gapped pallets, open shade structures or platforms. The retrofit advisor (`retrofitPlan`) makes no thermal calculation; the retrofit model treats the existing wall as an unknown layer, so it reports no U-value.
-- No material prices. Costs come only from prices the user enters.
+- No live market price guarantee. Budget calculations use user-entered prices; dated external examples are explicitly separate.
 - No validation state above `DATA_VALIDATED`. No model has been built or field tested by this project.
