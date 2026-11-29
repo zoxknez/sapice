@@ -62,15 +62,17 @@ export function budgetEstimate(entry: CatalogEntry, profile: PriceProfile, works
   const lines: BudgetLine[] = entry.requiredMaterials.map((material) => {
     const required = round2(material.quantity * units);
     const key = material.materialId ? material.materialId + ":" + material.unit : null;
-    const remaining = key ? available.get(key) ?? 0 : 0;
+    // Workshop v1 does not record sheet thickness: do not automatically count such stock
+    // toward a thickness-specific quote. Verify it separately in the workshop.
+    const remaining = key && !(material.unit === "SHEET" && material.priceKey) ? available.get(key) ?? 0 : 0;
     const owned = Math.min(required, remaining);
-    if (key) available.set(key, round2(remaining - owned));
+    if (key && !(material.unit === "SHEET" && material.priceKey)) available.set(key, round2(remaining - owned));
     const toBuy = round2(Math.max(0, required - owned));
-    const quoted = material.materialId ? profile.prices[material.materialId + ":" + material.unit] : undefined;
+    const quoted = material.priceKey ? profile.prices[material.priceKey] : material.materialId ? profile.prices[material.materialId + ":" + material.unit] : undefined;
     const legacy = material.materialId ? profile.prices[material.materialId] : undefined;
     // Legacy generic prices are allowed only when the model uses a single unit for this material.
     const singleUnit = entry.requiredMaterials.every((line) => line.materialId !== material.materialId || line.unit === material.unit);
-    const candidate = quoted ?? (singleUnit ? legacy : undefined);
+    const candidate = quoted ?? (singleUnit && !(material.unit === "SHEET" && material.priceKey) ? legacy : undefined);
     const unitPrice = typeof candidate === "number" && Number.isFinite(candidate) && candidate >= 0 ? candidate : null;
     return {
       materialId: material.materialId,
