@@ -14,9 +14,10 @@ function openVault():Promise<IDBDatabase>{
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open(DB,VERSION);
   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("metadata"))db.createObjectStore("metadata",{keyPath:"id"});if(!db.objectStoreNames.contains("archives"))db.createObjectStore("archives");};
+  let blocked=false;
   req.onerror=()=>reject(req.error??Error("Open failed"));
-  req.onblocked=()=>reject(Error("Vault blocked"));
-  req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve(db);};
+  req.onblocked=()=>{blocked=true;reject(Error("Vault blocked"));};
+  req.onsuccess=()=>{const db=req.result;if(blocked){db.close();return;}db.onversionchange=()=>db.close();resolve(db);};
  });
 }
 export async function saveArchive(id:string,filename:string,locale:"sr"|"en",blob:Blob):Promise<ArchiveMeta>{
