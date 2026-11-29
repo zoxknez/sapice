@@ -12,7 +12,6 @@ import {RegionalPrices} from "@/components/regional-prices";
 import {readWorkshop} from "@/components/catalog/workshop-compare";
 import {unitLabel} from "@/components/catalog/units";
 import {DesignClassTag} from "@/components/catalog/badges";
-import type {MaterialOption} from "@/lib/catalog/page-data";
 
 const presetsRsd = [0, 1000, 2500, 3000, 5000, 10000, 20000];
 
@@ -31,12 +30,10 @@ function pricesWordSr(count: number) {
 export function BudgetBuilder({
   locale,
   entries,
-  materials,
   upgrades
 }: {
   locale: AppLocale;
   entries: CatalogEntry[];
-  materials: MaterialOption[];
   upgrades: Record<string, UpgradeHint>;
 }) {
   const isSr = locale === "sr";
@@ -77,7 +74,6 @@ export function BudgetBuilder({
     }
   }, [profile, ready]);
 
-  const materialById = useMemo(() => Object.fromEntries(materials.map((material) => [material.id, material])), [materials]);
   const candidates = useMemo(() => {
     const measured = Object.values(minSpace).some((value) => value > 0);
     return matchCatalog(entries, {...criteria, reuseAllowed: true, tools: useTools ? (selectedTools.length ? selectedTools : ["NONE"]) : []})
@@ -93,10 +89,13 @@ export function BudgetBuilder({
       });
   }, [entries, criteria, useTools, selectedTools, minSpace]);
   const pricedIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const entry of candidates) for (const line of entry.requiredMaterials) if (line.materialId) ids.add(line.materialId);
-    return [...ids].sort((a, b) => (materialById[a]?.category ?? "").localeCompare(materialById[b]?.category ?? "") || a.localeCompare(b));
-  }, [candidates, materialById]);
+    const rows = new Map<string, CatalogEntry["requiredMaterials"][number]>();
+    for (const entry of candidates) for (const line of entry.requiredMaterials) {
+      const key = line.priceKey ?? (line.materialId ? line.materialId + ":" + line.unit : null);
+      if (key) rows.set(key, line);
+    }
+    return [...rows.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [candidates]);
 
   const results = useMemo(() => {
     const owned = useWorkshop ? workshop : emptyWorkshop;
@@ -192,9 +191,9 @@ export function BudgetBuilder({
         <details className="price-editor">
           <summary>{isSr ? `Moje cene (${Object.keys(profile.prices).length} uneto)` : `My prices (${Object.keys(profile.prices).length} entered)`}</summary>
           <p className="field-help">{isSr ? "Unesite cene koje stvarno plaćate. Šapice ne izmišlja tržišne cene; prazno polje znači da cena nije poznata." : "Enter the prices you actually pay. Šapice does not invent market prices; an empty field means the price is unknown."}</p>
-          {pricedIds.map((id) => (
+          {pricedIds.map(([id, line]) => (
             <label key={id} className="price-row">
-              <span>{isSr ? materialById[id]?.nameSr : materialById[id]?.nameEn} <small>/ {unitLabel(materialById[id]?.unit ?? "PIECE", locale)}</small></span>
+              <span>{isSr ? line.labelSr : line.labelEn} <small>/ {unitLabel(line.unit, locale)}</small></span>
               <input type="number" min={0} step="any" inputMode="decimal" value={profile.prices[id] ?? ""} placeholder="?"
                 onChange={(event) => {
                   const raw = event.target.value;
@@ -249,8 +248,8 @@ export function BudgetBuilder({
         </div>
         <p className="metric-disclaimer">
           {isSr
-            ? "Iznosi su zbir vaših cena puta količine iz modela. Dostava, alat, rad i porezi nisu uključeni. Proverite da cene i zalihe odgovaraju debljini, formatu i jedinici svake stavke. Promena valute briše aktivne cene; prethodno sačuvajte regionalni profil. Ako je materijal već vaš, njegova cena se ne dodaje kupovini, ali se prikazuje odvojeno."
-            : "Amounts are your prices times the model quantities. Delivery, tools, labour and taxes are not included. Confirm prices and stock match each item’s thickness, format and unit. Changing currency clears active prices; save a regional profile first. Material you already own is not added to the purchase but is shown separately."}
+            ? "Iznosi su zbir vaših cena puta količine iz modela. Dostava, alat, rad i porezi nisu uključeni. Proverite format ploče. Zalihe ploča bez evidentirane debljine ne oduzimaju se automatski; unesite tačne cene novih ploča. Promena valute briše aktivne cene; prethodno sačuvajte regionalni profil. Ako je materijal već vaš, njegova cena se ne dodaje kupovini, ali se prikazuje odvojeno."
+            : "Amounts are your prices times the model quantities. Delivery, tools, labour and taxes are not included. Verify sheet format. Stock without recorded thickness is not automatically deducted; enter exact new sheet prices. Changing currency clears active prices; save a regional profile first. Material you already own is not added to the purchase but is shown separately."}
         </p>
       </section>
     </div>
