@@ -744,8 +744,9 @@ export function ShelterViewer({
   };
 
   return (
-    <div className="viewer" role="group" aria-label={`${locale === "sr" ? "3D prikaz" : "3D preview"}: ${modelName(model, locale)}`}>
-      <Canvas camera={{position: cameraPosition, fov: 35}} dpr={[1, 1.75]} shadows aria-hidden="true">
+    <div className="viewer viewer-interactive" role="group" aria-label={`${locale === "sr" ? "3D prikaz" : "3D preview"}: ${modelName(model, locale)}`}>
+      <div className="viewer-scene">
+      <Canvas camera={{position: cameraPosition, fov: 35}} dpr={[1, 1.5]} frameloop="demand" shadows aria-hidden="true">
         <color attach="background" args={["#e9e4d9"]} />
         <hemisphereLight args={["#fff8eb", "#a49b8e", 2]} />
         <directionalLight position={[-3, 7, -5]} intensity={2.8} castShadow shadow-mapSize={[1024, 1024]} />
@@ -762,6 +763,7 @@ export function ShelterViewer({
           maxPolarAngle={Math.PI * 0.48}
         />
       </Canvas>
+      </div>
 
       <div className="viewer-toolbar" role="group" aria-label={locale === "sr" ? "Kontrole 3D prikaza" : "3D view controls"}>
         {([
@@ -852,8 +854,8 @@ export function ShelterViewer({
         </small>}
       </div>
       <div className="viewer-badge">{locale === "sr"
-        ? "Prevuci ili koristi strelice za ugao · točkić za uvećanje"
-        : "Drag or use arrows to adjust angle · scroll to zoom"}</div>
+        ? "Prevuci ili koristi strelice za ugao · dva prsta ili točkić za uvećanje"
+        : "Drag or use arrows to adjust angle · pinch or scroll to zoom"}</div>
     </div>
   );
 }
