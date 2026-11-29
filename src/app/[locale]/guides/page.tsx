@@ -1,3 +1,5 @@
+import {ClimateHistory} from "@/components/climate-history";
+import {EngineeringScenarios} from "@/components/engineering-scenarios";
 import {BuildGallery} from "@/components/build-gallery";
 import type {Metadata} from "next";
 import {setRequestLocale} from "next-intl/server";
@@ -224,6 +226,8 @@ export default async function GuidesPage({params}: {params: Promise<{locale: App
           ))}
         </div>
 
+        <ClimateHistory locale={locale} />
+        <EngineeringScenarios locale={locale} />
         <BuildGallery locale={locale} />
         <section className="section-inline">
           <span className="kicker">{isSr ? "Posteljina" : "Bedding"}</span>
