@@ -96,6 +96,14 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - PWA: same-origin bounded page/static caches; no arbitrary query URLs, API responses or private/no-store responses in runtime caches. Only previously visited pages/assets (plus emergency/fallback seeds) can be expected offline, not a complete offline installation.
 - No new dependencies, third-party runtime services, credentials, databases, paid CI or external APIs. Existing optional NASA POWER tool remains unchanged.
 
+## Advanced local workshop tools (2026-11-29)
+
+- Compatible practical panel boxes now expose unsegmented design outlines for a layered 3D visualization (shell, insulation, lining and dividers), layer toggles and exploded view. The original cut list is unchanged. Frames, hardware, supports, covering and joint details are not represented; models with geometry issues or secondary openings are excluded from the layered assembly.
+- Local binary GLB export uses the existing Three.js GLTFExporter, metric coordinates and plan fingerprint metadata. Optional immersive WebXR hit-test placement uses device support and explicit camera/session permission; no camera upload or remote AR service. Unsupported devices retain the ordinary 3D view. Neither GLB nor AR is a dimensional or structural certification.
+- Practical nesting pages support independent material/thickness offcut groups, trimming and kerf, a baseline new-sheet comparison, and coordinate CSV. Uses a conservative packing heuristic, not a globally optimal layout. Offcuts do not automatically modify workshop inventory or budget totals.
+- Guides include a two-node air/thermal mass RC scenario, with independently entered hourly gains and outdoor temperatures, implicit Euler integration at 30/60-second steps, comparison of step sensitivity, graph, accessible table and CSV. Not a validated shelter prediction, moisture simulation or safe-temperature recommendation.
+- No new runtime services, remote APIs, subscriptions, database or npm dependencies. Existing browser APIs and the existing Three.js dependency are used. Regression tests are committed; full release gate and real-device AR verification remain pending.
+
 ## Validation language
 
 Every model carries an explicit validation state:
