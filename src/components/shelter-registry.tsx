@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
 import type {CatalogEntry} from "@/lib/catalog/entries";
 import {emptyRegistry,parseRegistry,registryKey,findShelter,type ShelterRegistry,type ShelterRecord} from "@/lib/catalog/shelter-registry";
@@ -15,9 +15,16 @@ export function ShelterRegistryBoard({entries,locale}:{entries:CatalogEntry[];lo
  const [registry,setRegistry]=useState(emptyRegistry),[ready,setReady]=useState(false),[notice,setNotice]=useState("");
  const [name,setName]=useState(""),[slug,setSlug]=useState(entries[0]?.slug??""),[query,setQuery]=useState(""),[selected,setSelected]=useState("");
  const [scanning,setScanning]=useState(false);
+ const snapshot=useRef<string|null>(null);
  const [note,setNote]=useState(""),[kind,setKind]=useState<ShelterRecord["logs"][number]["kind"]>("INSPECTION"),[pending,setPending]=useState<ShelterRegistry|null>(null);
- useEffect(()=>{const timer=setTimeout(()=>{try{const raw=localStorage.getItem(registryKey);const value=raw?parseRegistry(JSON.parse(raw)):emptyRegistry;if(!value)throw Error("invalid");setRegistry(value);setReady(true);}catch{setNotice(sr?"Lokalni registar nije čitljiv; neće biti prepisan.":"Local registry unreadable; it will not be overwritten.");}},0);return()=>clearTimeout(timer);},[sr]);
- function save(next:ShelterRegistry){const checked=parseRegistry(next);if(!ready||!checked){setNotice(sr?"Neispravan zapis ili ograničenje registra.":"Invalid record or registry limit.");return false;}try{localStorage.setItem(registryKey,JSON.stringify(checked));setRegistry(checked);setNotice(sr?"Sačuvano lokalno.":"Saved locally.");return true;}catch{setNotice(sr?"Čuvanje nije uspelo.":"Saving failed.");return false;}}
+ useEffect(()=>{const timer=setTimeout(()=>{try{const raw=localStorage.getItem(registryKey);snapshot.current=raw;const value=raw?parseRegistry(JSON.parse(raw)):emptyRegistry;if(!value)throw Error("invalid");setRegistry(value);setReady(true);}catch{setNotice(sr?"Lokalni registar nije čitljiv; neće biti prepisan.":"Local registry unreadable; it will not be overwritten.");}},0);return()=>clearTimeout(timer);},[sr]);
+ function save(next:ShelterRegistry){const checked=parseRegistry(next);if(!ready||!checked){setNotice(sr?"Neispravan zapis ili ograničenje registra.":"Invalid record or registry limit.");return false;}try{
+ if(localStorage.getItem(registryKey)!==snapshot.current){setNotice(sr?"Registar je promenjen u drugoj stranici. Osvežite stranicu pre čuvanja.":"Registry changed elsewhere. Reload before saving.");return false;}
+ const serialized=JSON.stringify(checked);localStorage.setItem(registryKey,serialized);snapshot.current=serialized;setRegistry(checked);setNotice(sr?"Sačuvano lokalno.":"Saved locally.");return true;}catch{setNotice(sr?"Čuvanje nije uspelo.":"Saving failed.");return false;}}
+ useEffect(()=>{
+  function changed(event:StorageEvent){if(event.key===registryKey||event.key===null)setNotice(sr?"Registar je promenjen u drugoj stranici. Osvežite stranicu pre čuvanja.":"Registry changed elsewhere. Reload before saving.");}
+  window.addEventListener("storage",changed);return()=>window.removeEventListener("storage",changed);
+ },[sr]);
  const item=registry.shelters.find(s=>s.id===selected);
  const entry=entries.find(e=>e.slug===slug);
  const current=item&&entries.find(e=>e.slug===item.slug);
