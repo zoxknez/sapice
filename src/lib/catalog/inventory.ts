@@ -1,7 +1,8 @@
 import type {CatalogEntry, RequiredMaterial} from "@/lib/catalog/entries";
 import type {BomUnit} from "@/lib/practical/compiler";
 import {fitPartsOnOffcuts, type NestablePart, type StockPiece} from "@/lib/nesting";
-import type {Tool} from "@/lib/catalog/taxonomy-core";
+import {tools, type Tool} from "@/lib/catalog/taxonomy-core";
+const validUnits=new Set<string>(["SHEET","PIECE","LINEAR_M","AREA_M2","BALE","PACK"]);
 
 /**
  * "Moja radionica" (My workshop): what the user already owns. Stored locally in the browser first.
@@ -34,8 +35,8 @@ export function parseWorkshop(raw: unknown): Workshop {
   if (value.version !== 1 || !Array.isArray(value.items) || !Array.isArray(value.tools)) return emptyWorkshop;
   return {
     version: 1,
-    items: value.items
-      .filter((item): item is InventoryItem => Boolean(item) && typeof item.materialId === "string" && typeof item.quantity === "number" && item.quantity >= 0)
+    items: value.items.slice(0,500)
+      .filter((item): item is InventoryItem => Boolean(item) && typeof item.materialId === "string" && typeof item.quantity === "number" && Number.isFinite(item.quantity) && item.quantity >= 0 && item.quantity<=1e6 && validUnits.has(item.unit))
       .map((item) => ({
         materialId: item.materialId,
         quantity: item.quantity,
@@ -44,10 +45,10 @@ export function parseWorkshop(raw: unknown): Workshop {
         ...(Number.isFinite(item.stockWidthMm) && (item.stockWidthMm ?? 0) > 0 ? {stockWidthMm: item.stockWidthMm} : {}),
         ...(Number.isFinite(item.stockHeightMm) && (item.stockHeightMm ?? 0) > 0 ? {stockHeightMm: item.stockHeightMm} : {}),
         offcuts: Array.isArray(item.offcuts)
-          ? item.offcuts.filter((cut) => cut && cut.widthMm > 0 && cut.heightMm > 0).map((cut) => ({widthMm: cut.widthMm, heightMm: cut.heightMm}))
+          ? item.offcuts.slice(0,300).filter((cut) => cut && [cut.widthMm,cut.heightMm].every(n=>Number.isFinite(n)&&n>0&&n<=10000)).map((cut) => ({widthMm: cut.widthMm, heightMm: cut.heightMm}))
           : []
       })),
-    tools: value.tools.filter((tool): tool is Tool => typeof tool === "string")
+    tools: value.tools.filter((tool): tool is Tool => (tool === "NONE" || tools.some(value => value === tool)))
   };
 }
 
@@ -65,7 +66,7 @@ export type InventoryReport = {
   missingTools: Tool[];
   ownedLineCount: number;
   buyLineCount: number;
-  /** Everything needed is owned (excluding lines outside the library). */
+  /** Everything needed is confirmed owned; unknown lines are not treated as owned. */
   fullyOwned: boolean;
 };
 
@@ -84,29 +85,33 @@ export function inventoryReport(
   workshop: Workshop,
   partsByMaterial: Record<string, NestablePart[]> = {}
 ): InventoryReport {
-  const lines: InventoryLine[] = entry.requiredMaterials.map((required) => {
-    if (!required.materialId) return {required, ownedQuantity: 0, toBuy: null, status: "NOT_IN_LIBRARY"};
-    const owned = workshop.items.find((item) => item.materialId === required.materialId);
-    if (!owned) return {required, ownedQuantity: 0, toBuy: required.quantity, status: "BUY"};
-    if (owned.unit !== required.unit) {
-      if (required.unit === "SHEET" && owned.offcuts.length && partsByMaterial[required.materialId]?.length) {
-        const fit = fitPartsOnOffcuts(
-          partsByMaterial[required.materialId],
-          owned.offcuts.map((cut, index): StockPiece => ({id: `o${index + 1}`, ...cut}))
-        );
-        return {required, ownedQuantity: 0, toBuy: fit.allPlaced ? 0 : null, status: fit.allPlaced ? "OFFCUTS_FIT" : "OFFCUTS_SHORT"};
+  const stock=workshop.items.map((item,index)=>({...item,index,remaining:Number.isFinite(item.quantity)&&item.quantity>=0?item.quantity:0,offcutsUsed:false}));
+  const lines: InventoryLine[] = entry.requiredMaterials.map(required=>{
+    if(!required.materialId)return {required,ownedQuantity:0,toBuy:null,status:"NOT_IN_LIBRARY"};
+    const matching=stock.filter(i=>i.materialId===required.materialId);
+    const compatible=matching.filter(i=>i.unit===required.unit&&(required.unit!=="SHEET"||!!required.stock&&i.thicknessMm===required.stock.thicknessMm&&Math.min(i.stockWidthMm??0,i.stockHeightMm??0)===Math.min(required.stock.widthMm,required.stock.heightMm)&&Math.max(i.stockWidthMm??0,i.stockHeightMm??0)===Math.max(required.stock.widthMm,required.stock.heightMm)));
+    let left=required.quantity;
+    for(const item of compatible){
+      const consumed=Math.min(left,required.unit==="SHEET"?Math.floor(item.remaining):item.remaining);
+      item.remaining=roundQty(item.remaining-consumed);left=roundQty(left-consumed);
+    }
+    const ownedQuantity=roundQty(required.quantity-left);
+    if(left===0)return {required,ownedQuantity,toBuy:0,status:"OWNED"};
+    if(required.unit==="SHEET"&&required.stock){
+      const thickness=required.stock.thicknessMm;
+      const eligible=matching.filter(i=>i.unit==="SHEET"&&i.thicknessMm===thickness&&!i.offcutsUsed&&i.offcuts.length);
+      const parts=partsByMaterial[required.materialId+":"+thickness];
+      const uniqueGroup=entry.requiredMaterials.filter(p=>p.materialId===required.materialId&&p.unit==="SHEET"&&p.stock?.thicknessMm===thickness).length===1;
+      if(eligible.length&&parts?.length&&uniqueGroup){
+        const pieces=eligible.flatMap(i=>i.offcuts.filter(c=>[c.widthMm,c.heightMm].every(n=>Number.isFinite(n)&&n>20&&n<=10000)).map((c,j):StockPiece=>({id:i.index+"-"+j,widthMm:c.widthMm-20,heightMm:c.heightMm-20})));
+        const fit=fitPartsOnOffcuts(parts,pieces,{kerfMm:3});
+        if(fit.allPlaced){eligible.forEach(i=>{i.offcutsUsed=true;});return {required,ownedQuantity,toBuy:0,status:"OFFCUTS_FIT"};}
       }
-      return {required, ownedQuantity: owned.quantity, toBuy: null, status: "CHECK_MANUALLY"};
+      if(matching.some(i=>i.unit!=="SHEET"||i.thicknessMm===undefined||i.stockWidthMm===undefined||i.stockHeightMm===undefined||i.offcuts.length>0))return {required,ownedQuantity,toBuy:null,status:"CHECK_MANUALLY"};
     }
-    if (required.unit === "SHEET" && owned.quantity < required.quantity && owned.offcuts.length && partsByMaterial[required.materialId]?.length) {
-      const fit = fitPartsOnOffcuts(
-        partsByMaterial[required.materialId],
-        owned.offcuts.map((cut, index): StockPiece => ({id: `o${index + 1}`, ...cut}))
-      );
-      if (fit.allPlaced) return {required, ownedQuantity: owned.quantity, toBuy: 0, status: "OFFCUTS_FIT"};
-    }
-    const toBuy = roundQty(Math.max(0, required.quantity - owned.quantity));
-    return {required, ownedQuantity: owned.quantity, toBuy, status: toBuy === 0 ? "OWNED" : "PARTIAL"};
+    if(required.unit==="SHEET"&&!required.stock&&matching.length)return {required,ownedQuantity:0,toBuy:null,status:"CHECK_MANUALLY"};
+    if(matching.some(i=>i.unit!==required.unit))return {required,ownedQuantity,toBuy:null,status:"CHECK_MANUALLY"};
+    return {required,ownedQuantity,toBuy:left,status:ownedQuantity>0?"PARTIAL":"BUY"};
   });
   const missingTools = entry.tools.filter((tool) => !toolOwned(tool, workshop.tools));
   const relevant = lines.filter((line) => line.status !== "NOT_IN_LIBRARY");
@@ -114,8 +119,8 @@ export function inventoryReport(
     lines,
     missingTools,
     ownedLineCount: relevant.filter((line) => line.status === "OWNED" || line.status === "OFFCUTS_FIT").length,
-    buyLineCount: relevant.filter((line) => line.status === "BUY" || line.status === "PARTIAL" || line.status === "OFFCUTS_SHORT").length,
-    fullyOwned: relevant.length > 0 && relevant.every((line) => line.status === "OWNED" || line.status === "OFFCUTS_FIT")
+    buyLineCount: lines.filter((line) => line.status === "BUY" || line.status === "PARTIAL" || line.status === "OFFCUTS_SHORT" || line.status === "CHECK_MANUALLY" || line.status === "NOT_IN_LIBRARY").length,
+    fullyOwned: lines.length > 0 && lines.every((line) => line.status === "OWNED" || line.status === "OFFCUTS_FIT")
   };
 }
 

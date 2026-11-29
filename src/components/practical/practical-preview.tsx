@@ -7,6 +7,7 @@ import type {AppLocale} from "@/i18n/routing";
 import type {CompiledPracticalModel,PracticalCutPart} from "@/lib/practical/compiler";
 import {panelAssembly,type AssemblyPiece} from "@/lib/practical/panel-assembly";
 import {assemblyGroup,completeView,disposeGroup,partColor,partGeometry,type ViewOptions} from "@/lib/practical/assembly-scene";
+import {assemblyDiagnostics,meshExport} from "@/lib/practical/assembly-diagnostics";
 import {LocalAR} from "./local-ar";
 
 function PartMesh({part}:{part:PracticalCutPart}){
@@ -26,6 +27,20 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
   const [options,setOptions]=useState<ViewOptions>(completeView);
   const [notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
   const [ar,setAr]=useState(false);
+  const [audit,setAudit]=useState(false);
+  const [selectedPiece,setSelectedPiece]=useState("");
+  const diagnostics=useMemo(()=>audit&&assembly?assemblyDiagnostics(assembly):null,[audit,assembly]);
+  const focused=assembly?.find(p=>p.id===selectedPiece);
+  async function downloadMesh(format:"obj"|"stl"){
+    if(!assembly||busy)return;
+    setBusy(true);setNotice("");
+    try{
+      const data=await meshExport(assembly,format);
+      if(typeof data!=="string")throw Error("Expected text mesh");
+      const url=URL.createObjectURL(new Blob([data],{type:format==="obj"?"text/plain":"model/stl"}));
+      const a=document.createElement("a");a.href=url;a.download=compiled.model.slug+"-"+compiled.planFingerprint+"-mm."+format;document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch{setNotice(sr?"Izvoz nije uspeo.":"Export failed.");}finally{setBusy(false);}
+  }
   const [stage,setStage]=useState(4),[playing,setPlaying]=useState(false);
   const staged=useMemo(()=>assembly?.filter(p=>stage===4||stage>=1&&p.layer==="shell"&&!p.roof||stage>=2&&p.layer==="insulation"&&!p.roof||stage>=3&&(p.layer==="lining"||p.layer==="divider")&&!p.roof)??null,[assembly,stage]);
   useEffect(()=>{
@@ -64,6 +79,15 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
       </fieldset>
       {([["roof","Krov","Roof"],["insulation","Izolacija","Insulation"],["lining","Unutrašnja obloga","Lining"]] as const).map(([key,ss,ee])=><label key={key} className="check-line"><input type="checkbox" checked={options[key]} onChange={ev=>setOptions(old=>({...old,[key]:ev.target.checked}))}/>{sr?ss:ee}</label>)}
       <label><span>{sr?"Razmak delova (mm)":"Exploded spacing (mm)"}: {Math.round(options.exploded*1000)}</span><input type="range" min={0} max={200} step={10} value={options.exploded*1000} onChange={ev=>setOptions(old=>({...old,exploded:Number(ev.target.value)/1000}))}/></label>
+      <details><summary>{sr?"Geometrijski pregled i dodatni izvoz":"Geometry inspection and additional exports"}</summary>
+        <label><span>{sr?"Deo u sklopu":"Assembly part"}</span><select value={selectedPiece} onChange={e=>setSelectedPiece(e.target.value)}><option value="">{sr?"Svi delovi":"All parts"}</option>{assembly?.map(p=><option value={p.id} key={p.id}>{p.id} · {sr?p.part.nameSr:p.part.nameEn}</option>)}</select></label>
+        {focused&&<p>{focused.part.id} · {focused.part.materialId} · {focused.part.widthMm} × {focused.part.heightMm} × {focused.part.thicknessMm} mm</p>}
+        <label><input type="checkbox" checked={audit} onChange={e=>setAudit(e.target.checked)}/>{sr?"Proveri moguće preklapanje omotača delova":"Check possible bounding-box overlaps"}</label>
+        {diagnostics&&<><p>{sr?"Spoljašnji omotač 3D prikaza":"3D preview bounds"}: {diagnostics.sizeMm.map(v=>v.toFixed(1)).join(" × ")} mm · {sr?"Moguća preklapanja":"Possible overlaps"}: {diagnostics.possible.length}</p><ul>{diagnostics.possible.map(p=><li key={p.a+"-"+p.b}>{p.a} / {p.b} · {p.overlapMm.map(v=>v.toFixed(1)).join(" × ")} mm</li>)}</ul></>}
+        <p>{sr?"AABB dijagnostika je konzervativna: kosi krov, otvori i kontakti mogu dati lažne nalaze. Nula nalaza ne potvrđuje kompletan sklop. OBJ/STL su u mm, bez garancije zatvorene mreže ili štampe; OBJ ne sadrži MTL.":"AABB diagnostics are conservative: sloped roof, holes and contacts can produce false positives. Zero findings do not certify the full assembly. OBJ/STL coordinates are mm, no watertightness or printability guarantee; OBJ has no MTL."}</p>
+        <button type="button" disabled={busy} onClick={()=>void downloadMesh("obj")}>OBJ (mm)</button>
+        <button type="button" disabled={busy} onClick={()=>void downloadMesh("stl")}>STL (mm)</button>
+      </details>
       <button type="button" disabled={busy} onClick={exportGlb}>{busy?(sr?"Izvoz…":"Exporting…"):(sr?"Izvezi sklop (GLB)":"Export assembly (GLB)")}</button>
       <button type="button" onClick={()=>setAr(v=>!v)}>{ar?(sr?"Zatvori AR":"Close AR"):(sr?"Otvori lokalni AR":"Open local AR")}</button>
       <p role="status">{notice}</p>
@@ -73,7 +97,7 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
     <div style={{height:360}} aria-label={sr?"Rotirajući 3D pregled":"Rotatable 3D preview"}>
       <Canvas key={id} camera={{position:[span*1.7,target[1]+span*1.2,span*2.3],fov:45}} dpr={[1,1.5]} frameloop="demand" fallback={<p>{sr?"WebGL nije dostupan; koristite tehnički crtež.":"WebGL unavailable; use the technical drawing."}</p>}>
         <ambientLight intensity={1.2}/><directionalLight position={[3,5,4]} intensity={2}/>
-        {assembled&&staged?<LayeredAssembly pieces={staged} options={options}/>:part?<PartMesh part={part}/>:<mesh><boxGeometry args={[e.widthMm/1000,e.heightMm/1000,e.depthMm/1000]}/><meshStandardMaterial wireframe color="#6595a3"/></mesh>}
+        {assembled&&staged?<LayeredAssembly pieces={focused?staged.filter(p=>p.id===focused.id):staged} options={options}/>:part?<PartMesh part={part}/>:<mesh><boxGeometry args={[e.widthMm/1000,e.heightMm/1000,e.depthMm/1000]}/><meshStandardMaterial wireframe color="#6595a3"/></mesh>}
         <OrbitControls makeDefault target={target} enablePan enableZoom/>
       </Canvas>
     </div>

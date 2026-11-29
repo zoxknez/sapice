@@ -187,8 +187,9 @@ describe("inventory and offcuts", () => {
     const model = getPracticalModel("tote-eps-lined")!;
     const parts = compilePracticalModel(model).cutParts.filter((part) => part.materialId === "eps");
     const entry = catalogEntry("tote-eps-lined")!;
+    const thickness = parts[0].thicknessMm;
     const bigOffcuts = Array.from({length: 8}, () => ({widthMm: 1000, heightMm: 500}));
-    const report = inventoryReport(entry, {version: 1, tools: ["UTILITY_KNIFE"], items: [{materialId: "eps", quantity: 0, unit: "SHEET", offcuts: bigOffcuts}]}, {eps: parts});
+    const report = inventoryReport(entry, {version: 1, tools: ["UTILITY_KNIFE"], items: [{materialId: "eps", quantity: 0, unit: "SHEET", thicknessMm: thickness, offcuts: bigOffcuts}]}, {["eps:"+thickness]: parts.filter(p=>p.thicknessMm===thickness)});
     expect(report.lines.find((line) => line.required.materialId === "eps")?.status).toBe("OFFCUTS_FIT");
   });
 });

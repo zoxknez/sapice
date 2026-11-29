@@ -1,6 +1,7 @@
 "use client";
 import {useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
+import {StaticScenarios} from "@/components/static-scenarios";
 import {EnvelopeScenario} from "@/components/envelope-scenario";
 import {TwoNodeScenario} from "@/components/two-node-scenario";
 import {appliedLoads,thermalScenario} from "@/lib/practical/scenarios";
@@ -35,5 +36,6 @@ export function EngineeringScenarios({locale}:{locale:AppLocale}) {
     </div>
     <TwoNodeScenario locale={locale}/>
     <EnvelopeScenario locale={locale}/>
+    <StaticScenarios locale={locale}/>
   </section>;
 }

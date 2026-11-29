@@ -68,14 +68,14 @@ export function WorkshopBuilder({
 
   function addMaterial(id: string) {
     const material = materialById[id];
-    if (!material || workshop.items.some((item) => item.materialId === id)) return;
+    if (!material || workshop.items.length >= 500 || (material.unit !== "SHEET" && workshop.items.some((item) => item.materialId === id))) return;
     setWorkshop((current) => ({...current, items: [...current.items, {materialId: id, quantity: 1, unit: material.unit, offcuts: []}]}));
   }
-  function updateItem(id: string, patch: Partial<InventoryItem>) {
-    setWorkshop((current) => ({...current, items: current.items.map((item) => (item.materialId === id ? {...item, ...patch} : item))}));
+  function updateItem(index: number, patch: Partial<InventoryItem>) {
+    setWorkshop((current) => ({...current, items: current.items.map((item,i) => (i === index ? {...item, ...patch} : item))}));
   }
-  function removeItem(id: string) {
-    setWorkshop((current) => ({...current, items: current.items.filter((item) => item.materialId !== id)}));
+  function removeItem(index: number) {
+    setWorkshop((current) => ({...current, items: current.items.filter((_,i) => i !== index)}));
   }
   function toggleTool(tool: Tool) {
     setWorkshop((current) => ({...current, tools: current.tools.includes(tool) ? current.tools.filter((item) => item !== tool) : [...current.tools, tool]}));
@@ -131,7 +131,7 @@ export function WorkshopBuilder({
               ))}
             </select>
           </label>
-          <button type="button" className="button secondary" onClick={() => addMaterial(picker)} disabled={workshop.items.some((item) => item.materialId === picker)}>
+          <button type="button" className="button secondary" onClick={() => addMaterial(picker)} disabled={workshop.items.length>=500||(materialById[picker]?.unit!=="SHEET"&&workshop.items.some((item) => item.materialId === picker))}>
             {isSr ? "Dodaj" : "Add"}
           </button>
         </div>
@@ -140,23 +140,23 @@ export function WorkshopBuilder({
           <p className="workshop-empty">{isSr ? "Još niste dodali materijal." : "No materials added yet."}</p>
         ) : (
           <ul className="inventory-list">
-            {workshop.items.map((item) => (
-              <li key={item.materialId}>
+            {workshop.items.map((item,index) => (
+              <li key={item.materialId+":"+index}>
                 <div className="inventory-row">
                   <strong>{name(item.materialId)}</strong>
                   <label className="qty-input">
                     <span className="sr-only">{isSr ? `Količina: ${name(item.materialId)}` : `Quantity: ${name(item.materialId)}`}</span>
                     <input type="number" min={0} step="any" inputMode="decimal" value={item.quantity}
-                      onChange={(event) => updateItem(item.materialId, {quantity: Math.max(0, Number(event.target.value) || 0)})} />
+                      onChange={(event) => updateItem(index, {quantity: Math.min(1e6,Math.max(0, Number(event.target.value) || 0))})} />
                     <span>{unitLabel(item.unit, locale)}</span>
                   </label>
-                  <button type="button" className="icon-button" onClick={() => removeItem(item.materialId)} aria-label={isSr ? `Ukloni ${name(item.materialId)}` : `Remove ${name(item.materialId)}`}>×</button>
+                  <button type="button" className="icon-button" onClick={() => removeItem(index)} aria-label={isSr ? `Ukloni ${name(item.materialId)}` : `Remove ${name(item.materialId)}`}>×</button>
                 </div>
                 {item.unit === "SHEET" && (
                   <div>
-                    <p className="field-help">{isSr ? "Za automatsko oduzimanje punih ploča iz budžeta unesite njihov stvarni format i debljinu. Ostaci se proveravaju odvojeno." : "Enter actual stock dimensions and thickness to deduct full sheets from the budget. Offcuts are checked separately."}</p>
-                    {([["thicknessMm","Debljina (mm)","Thickness (mm)"],["stockWidthMm","Širina table (mm)","Sheet width (mm)"],["stockHeightMm","Dužina table (mm)","Sheet length (mm)"]] as const).map(([key,sr,en]) => <label key={key}><span>{isSr ? sr : en}</span><input type="number" min={1} max={10000} value={item[key] ?? ""} onChange={(e) => updateItem(item.materialId, {[key]: Number(e.target.value) > 0 ? Math.min(10000,Number(e.target.value)) : undefined})} /></label>)}
-                    <OffcutEditor locale={locale} offcuts={item.offcuts} onChange={(offcuts) => updateItem(item.materialId, {offcuts})} />
+                    <p className="field-help">{isSr ? "Za automatsko oduzimanje punih ploča iz budžeta unesite njihov stvarni format i debljinu. Za svaku debljinu ili format dodajte posebnu stavku. Ostaci se proveravaju odvojeno." : "Enter actual stock dimensions and thickness to deduct full sheets from the budget. Add a separate item for each thickness or format. Offcuts are checked separately."}</p>
+                    {([["thicknessMm","Debljina (mm)","Thickness (mm)"],["stockWidthMm","Širina table (mm)","Sheet width (mm)"],["stockHeightMm","Dužina table (mm)","Sheet length (mm)"]] as const).map(([key,sr,en]) => <label key={key}><span>{isSr ? sr : en}</span><input type="number" min={1} max={10000} value={item[key] ?? ""} onChange={(e) => updateItem(index, {[key]: Number(e.target.value) > 0 ? Math.min(10000,Number(e.target.value)) : undefined})} /></label>)}
+                    <OffcutEditor locale={locale} offcuts={item.offcuts} onChange={(offcuts) => updateItem(index, {offcuts})} />
                   </div>
                 )}
                 {materialById[item.materialId]?.reuseInspection && (
@@ -311,7 +311,7 @@ function OffcutEditor({locale, offcuts, onChange}: {locale: AppLocale; offcuts: 
         <input type="number" min={10} inputMode="numeric" placeholder={isSr ? "širina" : "width"} value={w} onChange={(event) => setW(event.target.value)} aria-label={isSr ? "Širina ostatka u mm" : "Offcut width in mm"} />
         <span aria-hidden="true">×</span>
         <input type="number" min={10} inputMode="numeric" placeholder={isSr ? "visina" : "height"} value={h} onChange={(event) => setH(event.target.value)} aria-label={isSr ? "Visina ostatka u mm" : "Offcut height in mm"} />
-        <button type="button" className="button secondary" disabled={!(Number(w) > 0 && Number(h) > 0)} onClick={() => { onChange([...offcuts, {widthMm: Math.round(Number(w)), heightMm: Math.round(Number(h))}]); setW(""); setH(""); }}>
+        <button type="button" className="button secondary" disabled={offcuts.length>=300||![Number(w),Number(h)].every(n=>Number.isFinite(n)&&n>=10&&n<=10000)} onClick={() => { onChange([...offcuts, {widthMm: Math.round(Number(w)), heightMm: Math.round(Number(h))}]); setW(""); setH(""); }}>
           {isSr ? "Dodaj ostatak" : "Add offcut"}
         </button>
       </div>

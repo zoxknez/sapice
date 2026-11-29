@@ -7,6 +7,7 @@ import {practicalModels} from "@/data/practical-models";
 import {eligibleTemplate} from "@/lib/practical/configurator";
 import {ProcurementPlanner} from "@/components/procurement-planner";
 import {LocalProjects} from "@/components/local-projects";
+import {LocalDataTools} from "@/components/local-data-tools";
 import {OfflineLibrary} from "@/components/offline-library";
 import {TemplateConfigurator} from "@/components/practical/template-configurator";
 import {BudgetBuilder, type UpgradeHint} from "@/components/budget-builder";
@@ -58,6 +59,7 @@ export default async function BudgetPage({params}: {params: Promise<{locale: App
         <LocalProjects locale={locale} entries={entries} />
         <TemplateConfigurator locale={locale} models={practicalModels.filter(eligibleTemplate)} />
         <OfflineLibrary locale={locale} entries={entries}/>
+        <LocalDataTools locale={locale}/>
       </div>
     </section>
   );

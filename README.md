@@ -115,6 +115,18 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Optional user-density partial modelled panel/timber mass, plus independently supplied heat-bridge and solar absorption sensitivity. No transport/lifting, overheating, structural stability or animal-safety conclusion.
 - No new npm dependency, runtime external service/API, subscription, account or database. Isolated copy of ZIP implementation passed 8 Node assertions and 5 Python ZIP-reader checks including UTF-8 content, nested archives and invalid paths. Full repo release gate remains unexecuted in this environment; Vercel preview status checked separately.
 
+## Quality and engineering follow-up (2026-11-29)
+
+- Workshop inventory consumes a shared balance once per material/unit and requires matching sheet thickness and dimensions; unknown or unmapped materials remain outstanding, not owned. Offcut credit requires a matching thickness and a complete conservative fit with trimming. Multiple sheet batches can be entered separately.
+- Independent cutting layout checks verify expected part identities, count, dimensions, kerf, margins and non-overlap. Alternative optimizers reject invalid layouts; project ZIP cutting exports are gated on the checks.
+- Budget Pareto frontier compares in-budget complete rows using purchase cost, sheet waste and upper estimated build time. Unknown values are excluded rather than invented.
+- Two-node RC thermal scenario supports 24 or 168 hourly values, optionally including independently specified additional hourly air conductance. No safe temperature or validated shelter prediction.
+- Idealized simply supported beam with uniform load and static moment balance scenarios, requiring independently supplied modulus, loads, geometry and lever arms. Not plate, joint, anchor or capacity design.
+- Compatible 3D panel view supports selection of individual parts, preview bounds and conservative AABB overlap candidates, and OBJ/STL in millimetres (existing Three.js). Neither mesh export nor broad-phase overlap checking certifies fit, watertightness, fabrication or printability.
+- Unified core local JSON backup of workshop, active prices, projects and rescue action; explicit category replacement and attempted rollback on write failure. Other browser records are excluded. Storage estimates and application cache clearing are available; full offline installation remains incomplete.
+- Whole-catalog regression suite added. Three isolated copies of the numerical modules compiled under strict TypeScript and passed 15 Node assertions. Full checkout/release gate was blocked by DNS, unavailable pnpm and Node 22 instead of the declared Node 24. The new suite has not been executed against the complete repository. Physical validation remains pending.
+- No new dependency, subscription, remote runtime API, account or database.
+
 ## Validation language
 
 Every model carries an explicit validation state:

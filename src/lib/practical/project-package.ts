@@ -1,6 +1,7 @@
 import type {CompiledPracticalModel} from "@/lib/practical/compiler";
 import type {AppLocale} from "@/i18n/routing";
 import {partSvg,partDxf} from "@/lib/practical/part-export";
+import {auditLayout} from "@/lib/layout-audit";
 import {auditCutParts} from "@/lib/practical/geometry-audit";
 import {materialLibrary} from "@/data/material-library";
 import {inspectionFrequencyLabel} from "@/lib/practical/inspection";
@@ -15,7 +16,7 @@ const table=(head:string[],rows:(string|number)[][])=>"<table><thead><tr>"+head.
 export function projectFiles(plan:CompiledPracticalModel,locale:AppLocale,profile:PriceProfile):ArchiveFile[]{
   const sr=locale==="sr";
   const title=plan.model.translations[locale].name;
-  const blocked=plan.geometryIssues.length>0||plan.invariantViolations.length>0||auditCutParts(plan.cutParts).length>0;
+  const blocked=plan.geometryIssues.length>0||plan.invariantViolations.length>0||auditCutParts(plan.cutParts).length>0||plan.nesting.some(g=>auditLayout(plan.cutParts.filter(p=>p.materialId===g.materialId&&p.thicknessMm===g.thicknessMm),g.sheets).length>0);
   const notice=sr?"Radni paket za pregled. Nije sertifikat konstrukcije, dobrobiti životinje niti CNC program. Proveriti materijal, mere, spojeve, ventilaciju i uslove na terenu.":"Working package for review. Not structural or welfare certification or CNC instructions. Verify materials, dimensions, joints, ventilation and site conditions.";
   const identity=[plan.model.slug,plan.model.version,plan.compilerVersion,plan.planFingerprint];
   const materialRows=plan.bom.map(line=>{

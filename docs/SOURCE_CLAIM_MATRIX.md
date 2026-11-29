@@ -182,6 +182,14 @@ Source snapshots are examples, not live quotes; confirm VAT, availability, exact
 - Mass estimates use net geometric volume × user-supplied density. Not total shelter weight or lifting/transport safety. Thermal sensitivity uses H=UA+ψL+χ with independently supplied coefficients and separate exterior absorbed solar power I×A×α. This arithmetic is not a calculation of bridge coefficients, interior gains, overheating, or validated thermal performance.
 - Local rescue action, offline document packages and layer playback are workflow aids, not evidence of physical validation.
 
+## Quality and engineering follow-up (2026-11-29)
+
+- University of Illinois TAM 251 beam deflection tables: https://courses.grainger.illinois.edu/tam251/fa2016/BeamDeflectionTables.pdf — simply supported beam, uniformly distributed load, linear elastic small deflection, 5qL^4/(384EI). Inputs must be independently established; no plate, connection or structural capacity claim. Static moment balance is elementary force times perpendicular lever arm, not a code load combination or anchorage assessment.
+- Three.js OBJExporter and STLExporter documentation: https://threejs.org/docs/pages/OBJExporter.html and https://threejs.org/docs/pages/STLExporter.html — geometry exports using existing Three.js. Coordinates are converted to millimetres; formats have no dependable embedded unit convention. No MTL, watertightness, printability or engineering certification.
+- AABB overlaps are broad-phase diagnostic candidates, not triangle/solid intersection or joinery verification. Bounding-box size is the rendered preview only.
+- The 168-hour thermal scenario extends the existing project-defined two-node heat balance and implicit Euler method. Additional conductance is supplied by the user, not inferred ventilation or a safe temperature.
+- Pareto, inventory and backup policies are explicit software decisions. No new market data, safety standard compliance or physical validation is claimed.
+
 ## Claims Šapice deliberately does not make
 
 - No "safe to X °C" rating for any model, practical or engineered.

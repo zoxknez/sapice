@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {practicalModels, getPracticalModel} from "@/data/practical-models";
-import {compileFamily} from "@/lib/practical/compiler";
+import {compilePracticalModel} from "@/lib/practical/compiler";
 import {auditCutParts, type AuditPart} from "@/lib/practical/geometry-audit";
 import {compileTemplateVariant, eligibleTemplate, variantBounds} from "@/lib/practical/configurator";
 import {partSvg} from "@/lib/practical/part-export";
@@ -23,7 +23,7 @@ describe("geometry audit and SVG",()=>{
   it("aligns front openings across the shell, insulation and lining",()=>{
     for(const model of practicalModels.filter(eligibleTemplate)){
       if(model.params.family!=="PANEL_BOX")continue;
-      const raw=compileFamily(model).cutParts;
+      const raw=compilePracticalModel(model).designParts;
       const outer=raw.find(x=>x.id==="shell-front")!.cutouts![0];
       const insulation=raw.find(x=>x.id==="ins-front")!.cutouts![0];
       const lining=raw.find(x=>x.id==="lin-front")!.cutouts![0];
