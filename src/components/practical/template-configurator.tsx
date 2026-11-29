@@ -9,7 +9,6 @@ import {PracticalPreviewLauncher} from "@/components/practical/practical-preview
 import {CutOrder} from "@/components/practical/cut-order";
 import {materialLibrary} from "@/data/material-library";
 import {unitLabel} from "@/components/catalog/units";
-import {partSvg} from "@/lib/practical/part-export";
 
 function download(name:string, content:string, mime:string) {
   const url=URL.createObjectURL(new Blob([content],{type:mime}));
@@ -47,7 +46,7 @@ function VariantEditor({model,locale}:{model:PracticalModel;locale:AppLocale}) {
         <p>{sr?"Izvoz je za pregled majstora; nije CNC program. Segmenti izolacije zahtevaju dodatno oblikovanje prema napomenama.":"Export is for workshop review, not CNC. Insulation segments require further shaping according to the notes."}</p>
         <CutOrder compiled={result.plan} locale={locale}/>
         <button type="button" onClick={()=>download(result.plan.planFingerprint+"-draft.json",JSON.stringify({status:"UNREVIEWED_DRAFT",baseSlug:result.baseSlug,plan:result.plan},null,2),"application/json")}>{sr?"Preuzmi JSON nacrt":"Download draft JSON"}</button>
-        <details><summary>{sr?"SVG obrisi delova (mm)":"SVG part outlines (mm)"}</summary><ul>{result.plan.cutParts.map(part=><li key={part.id}><span>{sr?part.nameSr:part.nameEn} · {part.widthMm} × {part.heightMm} × {part.thicknessMm} mm · {part.quantity}×</span>{" "}<button type="button" onClick={()=>{const svg=partSvg(part);if(svg)download(result.plan.planFingerprint+"-"+part.id+".svg",svg,"image/svg+xml");}}>{sr?"SVG":"SVG"}</button></li>)}</ul></details>
+
       </>}
     </section>
   </div>;
