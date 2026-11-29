@@ -153,6 +153,14 @@ Source snapshots are examples, not live quotes; confirm VAT, availability, exact
 - Stancomp, XPS 30 mm 1250 × 600 mm, 545 RSD/m², sold in 10.5 m² packs: https://stancomp.rs/product?slug=stirodur-3cm
 - Domis Enterijeri, XPS 50 mm 1250 × 600 mm, 632 RSD/m²: https://domisenterijeri.com/proizvod/stirodur-5cm-trajno-niska-cena
 
+## Advanced planning tools (2026-11-29)
+
+- `nasa-power-daily`: NASA POWER daily point API, https://power.larc.nasa.gov/docs/services/api/temporal/daily/. Uses gridded daily air-temperature extrema, daily RH, precipitation, mean wind at 10 m and daily irradiation for a selected completed year; excludes invalid/missing data. Grid values are not local readings, design snow loads, wind gusts or a forecast. Explicit coordinate submission only, session cache, JSON import fallback.
+- `jrc-eurocode-actions`: https://eurocodes.jrc.ec.europa.eu/EN-Eurocodes/eurocode-1-actions-structures and `jrc-national-parameters`: https://eurocodes.jrc.ec.europa.eu/en-eurocodes-implementation/nationally-determined-parameters. National annexes and local conditions matter. The tool only multiplies independently specified net pressure by relevant area (kPa × m² = kN); does not determine loads, combinations, member capacity, uplift, anchorage or stability.
+- `energyplus-zone-balance`: https://energyplus.readthedocs.io/en/v26.2.0/guides/engineering-reference/2.1-basis-for-the-zone-and-air-system-integration.html. Supports the energy-balance principle. The scenario tool uses its own one-node analytical model C dT/dt = H(Tout − T) + Q with piecewise-constant hourly inputs; H, C, Q must be independently determined. Not EnergyPlus, no validated shelter prediction or animal-safe temperature. No automatic heat or solar gain model.
+- `mdn-svg-path`: https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/path. SVG parts use 1 unit = 1 mm, individual outlines and round cutouts. Segmented foam blanks require post-joining cuts; no CNC instruction or manufacturing certification.
+- Template dimensions are constrained by an explicit project assumption (+0–10%, no shrinking or shallower slope). Not a sourced design limit. Variants are unreviewed drafts from existing single-chamber templates, with new fingerprints, never canonical plans. Geometry audit checks bounding rectangles against the sloping top and other openings; conservative, not a complete assembly collision analysis.
+
 ## Claims Šapice deliberately does not make
 
 - No "safe to X °C" rating for any model, practical or engineered.
