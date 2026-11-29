@@ -44,12 +44,13 @@ export function optimizeBasket(requirements:readonly Requirement[], suppliers:re
     states=next;
   }
   let best:Extract<Basket,{status:"COMPLETE"}>|null=null;
+  let bestCents=Infinity;
   for(const [mask,state] of states){
     const used=suppliers.filter((_,i)=>(mask&(1<<i))!==0);
     const delivery=used.reduce((sum,s)=>sum+cents(s.delivery),0);
     const total=state.goods+delivery;
     if(!Number.isSafeInteger(total))return {status:"INVALID"};
-    if(!best||total<cents(best.total))best={status:"COMPLETE",purchases:state.purchases,supplierIds:used.map(s=>s.id),goods:state.goods/100,delivery:delivery/100,total:total/100};
+    if(!best||total<bestCents){bestCents=total;best={status:"COMPLETE",purchases:state.purchases,supplierIds:used.map(s=>s.id),goods:state.goods/100,delivery:delivery/100,total:total/100};}
   }
   return best??{status:"INVALID"};
 }
