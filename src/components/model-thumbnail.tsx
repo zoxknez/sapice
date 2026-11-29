@@ -1,3 +1,4 @@
+import {useId} from "react";
 import type {ShelterModel} from "@/lib/domain";
 import type {AppLocale} from "@/i18n/routing";
 import type {ModelComparisonSummary} from "@/lib/catalog-summary";
@@ -53,7 +54,7 @@ export function ModelThumbnail({model, locale, summary}: {
     point(width + sideOverhang, roofRearZ, roofAt(roofRearZ)),
     point(-sideOverhang, roofRearZ, roofAt(roofRearZ))
   ];
-  const id = model.id.replace(/[^a-zA-Z0-9-]/g, "");
+  const id = `mt-${useId().replace(/[^a-zA-Z0-9_-]/g,"_")}`;
   const entranceWidth = geometry.entranceWidthMm * scale;
   const entranceHeight = geometry.entranceHeightMm * scale;
   const entranceRadius = geometry.entranceRadiusMm * scale;
