@@ -23,6 +23,7 @@ import {WorkshopCompare} from "@/components/catalog/workshop-compare";
 import {EnvironmentScreen} from "@/components/environment-screen";
 import {PrototypeEvidenceWorksheet} from "@/components/prototype-evidence-worksheet";
 import {PracticalPreviewLauncher} from "@/components/practical/practical-preview-launcher";
+import {OffcutPlanner} from "@/components/practical/offcut-planner";
 import {CutOrder} from "@/components/practical/cut-order";
 import {PracticalDrawing} from "@/components/practical/practical-drawing";
 import {PracticalSheets} from "@/components/practical/practical-sheets";
@@ -292,6 +293,7 @@ export function PracticalModelPage({model, locale}: {model: PracticalModel; loca
             <h2>{isSr ? "Raspored delova na pločama" : "Parts on sheets"}</h2>
             <p className="section-intro">{isSr ? "Planski formati ploča su pretpostavka; proverite format kod dobavljača. Kosi delovi zauzimaju svoj pravougaoni omotač." : "Sheet formats are planning assumptions; check your supplier's format. Sloped parts occupy their rectangular envelope."}</p>
             <PracticalSheets groups={compiled.nesting} locale={locale} />
+            <OffcutPlanner compiled={compiled} locale={locale} />
           </div>
         </section>
       )}

@@ -1087,6 +1087,8 @@ export function compilePracticalModel(model: PracticalModel) {
     steps,
     inspection,
     derivedCoverage,
+    /** Unsegmented design outlines for visualization only; cutParts remain manufacturing blanks. */
+    designParts: family.cutParts,
     geometryIssues: auditCutParts(family.cutParts),
     invariantViolations: [...family.invariants, ...segmented.violations]
   };

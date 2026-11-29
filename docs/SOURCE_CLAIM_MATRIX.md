@@ -161,6 +161,19 @@ Source snapshots are examples, not live quotes; confirm VAT, availability, exact
 - `mdn-svg-path`: https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/path. SVG parts use 1 unit = 1 mm, individual outlines and round cutouts. Segmented foam blanks require post-joining cuts; no CNC instruction or manufacturing certification.
 - Template dimensions are constrained by an explicit project assumption (+0–10%, no shrinking or shallower slope). Not a sourced design limit. Variants are unreviewed drafts from existing single-chamber templates, with new fingerprints, never canonical plans. Geometry audit checks bounding rectangles against the sloping top and other openings; conservative, not a complete assembly collision analysis.
 
+## Local workshop tools (2026-11-29)
+
+- Autodesk DXF reference: https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-DXF/files/GUID-748FC305-F3F2-4F74-825A-61F04D757A50.htm — closed lightweight polylines and per-vertex bulge group 42. DXF header uses millimetres (INSUNITS=4). The export is a 2D drawing only, not a machining program; supplier must review tolerances and segment notes.
+- MDN Cache API: https://developer.mozilla.org/en-US/docs/Web/API/Cache/put and https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers — service-worker caching pattern, response cloning and lifecycle. Cache limits are project decisions, not guarantees of offline availability.
+- Supplier optimizer uses project-defined assumptions: exact package quotes, one supplier per requirement, non-negative fixed shipping costs and integer cents. No live prices or stock claims. Maintenance records are user notes, not inspection standards or validation evidence.
+
+## Advanced local workshop tools (2026-11-29)
+
+- Three.js GLTFExporter: https://threejs.org/docs/pages/GLTFExporter.html — binary GLB export from existing Three.js scene, not engineering certification. Metric coordinates and project-specific panel placements; framing, supports, hardware and weathering omitted.
+- MDN WebXR Device API: https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API — immersive AR depends on supported hardware/browser and permission. Local hit-test pose is not a surveyed location or dimension. No new remote service.
+- EnergyPlus zone-air heat balance: https://energyplus.readthedocs.io/en/stable/guides/engineering-reference/2.1-basis-for-the-zone-and-air-system-integration.html — physical energy-balance principle. The separate two-node lumped RC implementation is a project approximation, not EnergyPlus. Implicit Euler step comparison measures numerical sensitivity only; independent capacitances, conductances and hourly gains required.
+- Offcut planner uses a deterministic rectangular packing heuristic with declared kerf and trim allowances. No global optimality, grain, defect, joint, or supplier claims. Exact material and thickness matching is enforced.
+
 ## Claims Šapice deliberately does not make
 
 - No "safe to X °C" rating for any model, practical or engineered.

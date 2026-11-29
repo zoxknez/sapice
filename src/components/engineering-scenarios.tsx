@@ -1,6 +1,7 @@
 "use client";
 import {useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
+import {TwoNodeScenario} from "@/components/two-node-scenario";
 import {appliedLoads,thermalScenario} from "@/lib/practical/scenarios";
 export function EngineeringScenarios({locale}:{locale:AppLocale}) {
   const sr=locale==="sr";
@@ -31,5 +32,6 @@ export function EngineeringScenarios({locale}:{locale:AppLocale}) {
       {curve?<div role="status"><p>Min: {f(Math.min(...curve))} °C · Max: {f(Math.max(...curve))} °C</p><ol start={0}>{curve.map((v,i)=><li key={i}>{i} h: {f(v)} °C</li>)}</ol></div>:<p role="status">{sr?"Rezultat zahteva sve ulazne podatke i 24 satne vrednosti obe serije.":"All inputs and 24 hourly values for both series are required."}</p>}
       <p className="metric-disclaimer">{sr?"Ne obuhvata zasebne površinske temperature, vlažnost, promene protoka ili prostornu raspodelu toplote. Ne koristiti za odabir grejača niti kao dokaz zaštite od pregrevanja.":"Does not model separate surface temperatures, humidity, variable air exchange or spatial heat distribution. Do not use for heater selection or proof of protection against overheating."} <a href="https://energyplus.readthedocs.io/en/v26.2.0/guides/engineering-reference/2.1-basis-for-the-zone-and-air-system-integration.html" target="_blank" rel="noreferrer">EnergyPlus · heat balance</a></p>
     </div>
+    <TwoNodeScenario locale={locale}/>
   </section>;
 }
