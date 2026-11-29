@@ -53,12 +53,25 @@ export type BudgetEstimate = {
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 export function budgetEstimate(entry: CatalogEntry, profile: PriceProfile, workshop: Workshop, units = 1): BudgetEstimate {
+  // Consume a shared inventory balance: repeated BOM lines must not reuse the same stock.
+  const available = new Map<string, number>();
+  for (const item of workshop.items) {
+    const key = item.materialId + ":" + item.unit;
+    if (Number.isFinite(item.quantity) && item.quantity >= 0) available.set(key, (available.get(key) ?? 0) + item.quantity);
+  }
   const lines: BudgetLine[] = entry.requiredMaterials.map((material) => {
     const required = round2(material.quantity * units);
-    const ownedItem = material.materialId ? workshop.items.find((item) => item.materialId === material.materialId && item.unit === material.unit) : undefined;
-    const owned = Math.min(required, ownedItem?.quantity ?? 0);
+    const key = material.materialId ? material.materialId + ":" + material.unit : null;
+    const remaining = key ? available.get(key) ?? 0 : 0;
+    const owned = Math.min(required, remaining);
+    if (key) available.set(key, round2(remaining - owned));
     const toBuy = round2(Math.max(0, required - owned));
-    const unitPrice = material.materialId && material.materialId in profile.prices ? profile.prices[material.materialId] : null;
+    const quoted = material.materialId ? profile.prices[material.materialId + ":" + material.unit] : undefined;
+    const legacy = material.materialId ? profile.prices[material.materialId] : undefined;
+    // Legacy generic prices are allowed only when the model uses a single unit for this material.
+    const singleUnit = entry.requiredMaterials.every((line) => line.materialId !== material.materialId || line.unit === material.unit);
+    const candidate = quoted ?? (singleUnit ? legacy : undefined);
+    const unitPrice = typeof candidate === "number" && Number.isFinite(candidate) && candidate >= 0 ? candidate : null;
     return {
       materialId: material.materialId,
       labelSr: material.labelSr,
