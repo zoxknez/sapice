@@ -1,4 +1,4 @@
-const CACHE_VERSION = "sapice-v7";
+const CACHE_VERSION = "sapice-v8";
 const STATIC_CACHE = `${CACHE_VERSION}:static`;
 const PAGE_CACHE = `${CACHE_VERSION}:pages`;
 const STATIC_SEED = [
@@ -15,7 +15,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(STATIC_CACHE);
     // Offline fallbacks are required; optional assets must not prevent installation.
-    await cache.addAll(OFFLINE_REQUIRED);
+    await cache.addAll(OFFLINE_REQUIRED.map(path=>new Request(path,{cache:"reload"})));
     await Promise.allSettled(STATIC_SEED.filter(path=>!path.endsWith("/offline")).map(async path=>{
       const response=await fetch(path,{cache:"reload"});
       if(cacheable(response))await cache.put(path,response);
