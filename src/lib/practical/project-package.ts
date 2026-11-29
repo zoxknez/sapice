@@ -8,9 +8,8 @@ import {inspectionFrequencyLabel} from "@/lib/practical/inspection";
 import type {PriceProfile} from "@/lib/catalog/budget";
 import type {ArchiveFile} from "@/lib/local-zip";
 
-export function safeCsv(rows:readonly (readonly (string|number)[])[]){
-  return "\uFEFF"+rows.map(row=>row.map(v=>'"'+(typeof v==="string"&&/^\s*[=+@-]/.test(v)?"'"+v:String(v)).replace(/"/g,'""')+'"').join(";")).join("\r\n");
-}
+import {safeCsv} from "@/lib/safe-csv";
+export {safeCsv} from "@/lib/safe-csv";
 const escape=(s:unknown)=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const table=(head:string[],rows:(string|number)[][])=>"<table><thead><tr>"+head.map(v=>"<th>"+escape(v)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(row=>"<tr>"+row.map(v=>"<td>"+escape(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
 function cuttingBlocked(plan:CompiledPracticalModel){return cuttingDiagnostics(plan).length>0;}
@@ -49,7 +48,7 @@ export function projectFiles(plan:CompiledPracticalModel,locale:AppLocale,profil
   const priceRows=plan.bom.map(line=>{
     const key=line.unit==="SHEET"&&line.id.startsWith("sheets-")?line.materialId+":"+line.id.slice(("sheets-"+line.materialId+"-").length)+":SHEET":line.materialId+":"+line.unit;
     const price=profile.prices[key];
-    const known=typeof price==="number"&&Number.isFinite(price)&&price>=0;
+    const known=typeof price==="number"&&Number.isFinite(price)&&price>=0&&price<=1e9;
     return [line.id,key,line.quantity,line.unit,profile.currency,known?price:"UNKNOWN",known?Math.round(line.quantity*price*100)/100:"UNKNOWN"];
   });
   const cutRows=plan.cutParts.map(p=>[p.id,p.materialId,p.quantity,p.widthMm,p.heightMm,p.thicknessMm,p.shape,p.trapezoidRearHeightMm??"",JSON.stringify(p.cutouts??[]),sr?p.notesSr??"":p.notesEn??""]);
