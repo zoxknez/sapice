@@ -69,6 +69,17 @@ The material library (`src/data/material-library.ts`) has 40 materials: 11 with 
 
 The expanded catalog includes covered-only economy dog houses in three sizes, a reclaimed twin cat shelter, a raised dog bed using inspected offcuts, a small rain/wind auxiliary shelter, two private-chamber cat shelters and two serviceable XPS 60 dog houses. Budget classes are planning categories, not quoted prices. These additions require the software release gate and physical review before construction claims can be upgraded.
 
+## Budget and field tools expansion (2026-11-29)
+
+- Budget: local named regional price profiles, dated external supplier references, explicit sheet thickness/unit prices, measured minimum clear chamber and entrance dimensions, available tools and exposure filters, all matching results and phased new-plan costs.
+- Workshop: optional actual stock thickness and dimensions for full-sheet deductions. Older untyped sheets and offcuts are not silently counted as exact matches in the budget.
+- Batch planning: stock grouped by material/thickness, shared layout compared with separate feasible layouts, labour-hour estimate and versioned CSV cutting schedule. Custom sheet formats, supplier packaging and cut tolerances require review.
+- Practical models: lazy WebGL preview of individual cut parts (or schematic envelope), cut-order CSV, existing fingerprint-bound prototype worksheet. This is not an assembled 3D model and does not add THREE_D compiler coverage.
+- Environmental tool: NPL Magnus liquid-water dew-point screening using measured indoor air and coldest surface temperatures; ACH only from user-supplied measured flow and volume. No safe animal ventilation target, frost, interstitial condensation or certified temperature claim.
+- Guides: public moderated build registry, currently empty of actual Šapice builds; external galleries clearly separated. Submissions via optional public GitHub issue, with consent and privacy review. No automatic publication or account system.
+
+The additions use the existing Next.js App Router, React, TypeScript, three.js, R3F and Vitest; no dependency upgrades or new services. Full release gate and field validation remain pending. The current practical compiler's geometry, cutout coordination and stock plans require physical/supplier review; CSV is not CNC output.
+
 ## Validation language
 
 Every model carries an explicit validation state:
