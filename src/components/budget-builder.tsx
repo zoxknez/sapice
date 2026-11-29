@@ -5,6 +5,7 @@ import type {AppLocale} from "@/i18n/routing";
 import {Link} from "@/i18n/navigation";
 import type {CatalogEntry} from "@/lib/catalog/entries";
 import {defaultFinderV2Criteria, matchCatalog, type FinderV2Criteria} from "@/lib/catalog/matcher";
+import {paretoFrontier} from "@/lib/catalog/pareto";
 import {budgetEstimate, budgetFit, emptyPriceProfile, parsePriceProfile, priceProfileStorageKey, type PriceProfile} from "@/lib/catalog/budget";
 import {emptyWorkshop, type Workshop} from "@/lib/catalog/inventory";
 import {taxonomyLabel, tools, type Tool} from "@/lib/catalog/taxonomy-core";
@@ -108,6 +109,7 @@ export function BudgetBuilder({
       .sort((a, b) => order[a.fit] - order[b.fit] || a.estimate.missingPriceCount - b.estimate.missingPriceCount || a.estimate.requiredPurchaseCost - b.estimate.requiredPurchaseCost || a.entry.slug.localeCompare(b.entry.slug));
   }, [candidates, profile, workshop, useWorkshop, units, amount]);
 
+  const frontier = useMemo(()=>paretoFrontier(results.filter(r=>r.fit==="WITHIN").map(r=>({id:r.entry.slug,values:[r.estimate.requiredPurchaseCost,r.entry.sheetWaste,r.entry.buildTimeMinutes[1]]})),3),[results]);
   const format = (value: number) => new Intl.NumberFormat(isSr ? "sr-RS" : "en", {style: "currency", currency: profile.currency, maximumFractionDigits: profile.currency === "RSD" ? 0 : 2}).format(value);
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const within = results.filter((result) => result.fit === "WITHIN").length;
@@ -188,6 +190,12 @@ export function BudgetBuilder({
           <p className="field-help">{isSr ? "Izmerite prostor potreban za stajanje, okretanje i ležanje, sa rezervom za posteljinu, i potreban otvor. Nula ne ograničava meru. Modeli sa nepoznatim unutrašnjim merama se izostavljaju kada koristite filter. Ovo nije potvrda bezbednosti." : "Measure space needed to stand, turn and lie down, allowing for bedding, and the required opening. Zero leaves a dimension unrestricted. Unknown clear dimensions are excluded when filtering. This is not safety certification."}</p>
           {([["widthMm","Širina komore","Chamber width"],["depthMm","Dubina","Depth"],["heightMm","Najniža visina","Minimum height"],["openingWidthMm","Širina ulaza","Opening width"],["openingHeightMm","Visina ulaza","Opening height"]] as const).map(([key,sr,en]) => <label key={key}><span>{isSr ? sr : en}</span><input type="number" min={0} max={5000} value={minSpace[key]} onChange={(event) => setMinSpace((current) => ({...current, [key]: Math.min(5000, Math.max(0, Number(event.target.value) || 0))}))} /></label>)}
         </fieldset>
+        <details className="budget-panel"><summary>{isSr?"Pareto poređenje u okviru budžeta":"Pareto comparison within budget"}</summary>
+          <p>{isSr?"Prikazuje nedominirane modele među rezultatima koji imaju kompletnu cenu, procenu otpada ploča i gornju plansku procenu vremena. Sva tri kriterijuma se minimizuju; modeli sa nepoznatim vrednostima se izostavljaju. Otpad je po originalnom rasporedu, vreme nije izmereno.":"Shows non-dominated models among within-budget results with complete prices, sheet waste and upper planning time. All three objectives are minimized; unknown values are excluded. Waste refers to the original layout, time is not measured."}</p>
+          <p>{isSr?"Izostavljeno zbog nepoznatih podataka":"Excluded for unknown values"}: {frontier.excluded.length}</p>
+          <ul>{results.filter(r=>frontier.frontier.includes(r.entry.slug)).map(r=><li key={r.entry.slug}><Link href={{pathname:"/models/[slug]",params:{slug:r.entry.slug}}}>{isSr?r.entry.nameSr:r.entry.nameEn}</Link> · {format(r.estimate.requiredPurchaseCost)} · {((r.entry.sheetWaste??0)*100).toFixed(1)}% · {r.entry.buildTimeMinutes[1]} min</li>)}</ul>
+          {!frontier.frontier.length&&<p>{isSr?"Nema kompletno uporedivih modela u budžetu.":"No fully comparable models within budget."}</p>}
+        </details>
         <RegionalPrices locale={locale} profile={profile} onLoad={setProfile} />
         <details className="price-editor">
           <summary>{isSr ? `Moje cene (${Object.keys(profile.prices).length} uneto)` : `My prices (${Object.keys(profile.prices).length} entered)`}</summary>
