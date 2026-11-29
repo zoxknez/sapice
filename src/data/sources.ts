@@ -11,6 +11,26 @@ export type SourceRecord = {
 };
 
 export const sources: Record<string, SourceRecord> = {
+  "npl-dew-point-magnus": {
+    id: "npl-dew-point-magnus", publisher: "National Physical Laboratory",
+    title: "How do I convert between dew point and relative humidity?",
+    url: "https://www.npl.co.uk/resources/q-a/dew-point-and-relative-humidity",
+    accessedAt: "2026-11-29", tier: 1, topics: ["humidity", "dew-point"],
+    notes: "Equation 2 gives saturation vapour pressure over water; inverted analytically for measured surface screening. No interstitial or frost calculation.",
+    notesSr: "Jednačina 2 daje pritisak zasićene pare nad vodom; analitički invertovana za izmerene površine. Bez proračuna vlage unutar zida ili mraza."
+  },
+  "alleycat-shelter-gallery": {
+    id: "alleycat-shelter-gallery", publisher: "Alley Cat Allies", title: "Community Cat Shelter Options Gallery",
+    url: "https://www.alleycat.org/resources/feral-cat-shelter-options-gallery/",
+    accessedAt: "2026-11-29", tier: 2, topics: ["community-cats", "shelter-examples"],
+    notes: "External shelter examples and tradeoffs, not evidence of Šapice builds.", notesSr: "Spoljni primeri i kompromisi, nisu dokazi realizacije Šapice planova."
+  },
+  "alleycatadvocates-winter-shelters": {
+    id: "alleycatadvocates-winter-shelters", publisher: "Alley Cat Advocates", title: "Building Winter Shelters for Community Cats",
+    url: "https://alleycatadvocates.org/creating-winter-shelters/",
+    accessedAt: "2026-11-29", tier: 2, topics: ["community-cats", "shelter-examples"],
+    notes: "External DIY examples and winter care guidance.", notesSr: "Spoljni primeri samostalne izrade i smernice za zimu."
+  },
   "aspcapro-community-cat-winter": {
     id: "aspcapro-community-cat-winter",
     publisher: "ASPCApro",
