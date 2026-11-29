@@ -143,7 +143,7 @@ export function PracticalPreview({compiled,locale}:{compiled:CompiledPracticalMo
       {ar&&assembly&&<LocalAR pieces={assembly} locale={locale}/>}
     </>}
     <p>{part?`${part.widthMm} × ${part.heightMm} × ${part.thicknessMm} mm`:`${e.widthMm} × ${e.depthMm} × ${e.heightMm} mm`}</p>
-    <div style={{height:360}} aria-label={sr?"Rotirajući 3D pregled":"Rotatable 3D preview"}>
+    <div className="practical-preview-canvas" aria-label={sr?"Rotirajući 3D pregled":"Rotatable 3D preview"}>
       <Canvas key={id} onCreated={({gl})=>{gl.localClippingEnabled=true;}} camera={{position:[span*1.7,target[1]+span*1.2,span*2.3],fov:45}} dpr={[1,1.5]} frameloop="demand" fallback={<p>{sr?"WebGL nije dostupan; koristite tehnički crtež.":"WebGL unavailable; use the technical drawing."}</p>}>
         <ambientLight intensity={1.2}/><directionalLight position={[3,5,4]} intensity={2}/>
         {assembled&&visiblePieces?<LayeredAssembly pieces={assembly!} visiblePieces={visiblePieces} options={options} section={section}/>:part?<PartMesh part={part}/>:<mesh><boxGeometry args={[e.widthMm/1000,e.heightMm/1000,e.depthMm/1000]}/><meshStandardMaterial wireframe color="#6595a3"/></mesh>}

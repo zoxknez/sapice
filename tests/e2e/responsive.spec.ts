@@ -5,7 +5,9 @@ const viewports = [
   {width: 1280, height: 800},
   {width: 768, height: 1024},
   {width: 390, height: 844},
-  {width: 360, height: 800}
+  {width: 360, height: 800},
+  {width: 320, height: 568},
+  {width: 430, height: 932}
 ];
 
 const pages = [
@@ -28,12 +30,15 @@ const pages = [
   ["guides", "/sr/vodici"],
   ["topic page", "/sr/planovi/jeftina-kucica-za-macke"],
   ["practical model", "/sr/modeli/tote-eps-lined"],
-  ["English emergency", "/en/emergency"]
+  ["English emergency", "/en/emergency"],
+  ["English budget", "/en/budget"],
+  ["English catalog", "/en/models"],
+  ["English rescue", "/en/rescue"]
 ] as const;
 const notFoundPath = "/sr/modeli/nonexistent-model";
 
 test("core routes fit the requested responsive widths", async ({page}, testInfo) => {
-  test.setTimeout(300_000);
+  test.setTimeout(420_000);
   test.skip(testInfo.project.name !== "chromium", "Uses exact CSS viewport sizes.");
   const runtimeErrors: string[] = [];
   let currentPage = "initial";
@@ -105,4 +110,36 @@ test("core routes fit the requested responsive widths", async ({page}, testInfo)
     expect(documentWidth, `not-found page overflows at ${viewport.width}px`)
       .toBeLessThanOrEqual(viewport.width + 1);
   }
+});
+
+
+test("mobile menu fits short screens and closes on selection",async({page})=>{
+ for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]){
+  await page.setViewportSize(viewport);
+  await page.goto("/sr");
+  const menu=page.locator(".mobile-nav");
+  await menu.locator("summary").click();
+  await expect(menu).toHaveAttribute("open","");
+  const nav=menu.locator("nav");
+  await expect(nav).toBeVisible();
+  const bounds=await nav.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.x).toBeGreaterThanOrEqual(-1);
+  expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(viewport.width+1);
+  expect(bounds!.y+bounds!.height).toBeLessThanOrEqual(viewport.height+1);
+  await nav.locator("a").last().click();
+  await expect(menu).not.toHaveAttribute("open","");
+ }
+});
+
+test("expanded mobile tool panels do not widen the document",async({page})=>{
+ for(const width of [320,360,390,430]){
+  await page.setViewportSize({width,height:800});
+  for(const route of ["/sr/budzet","/sr/napravi-od-onoga-sto-imas","/sr/za-udruzenja","/sr/modeli/tote-eps-lined","/en/budget"]){
+   await page.goto(route);
+   const details=page.locator(".budget-panel details, details.budget-panel, .workshop-panel details");
+   await details.evaluateAll(elements=>elements.forEach(el=>{(el as HTMLDetailsElement).open=true;}));
+   expect(await page.evaluate(()=>Math.max(document.body.scrollWidth,document.documentElement.scrollWidth)),route+" at "+width).toBeLessThanOrEqual(width+1);
+  }
+ }
 });

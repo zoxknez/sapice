@@ -183,6 +183,14 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Existing CSV downloads and project ZIP files share one defensive encoder: quoted fields, formula-like textual prefixes (including common control and full-width prefixes), explicit UNKNOWN for non-finite numbers. Numeric negatives stay numeric. This reduces formula injection risk, not a universal spreadsheet sandbox. ZIP price bounds align with the existing budget parser.
 - Exact revised safe-csv.ts Git blob 4c131399db5748cf1dd93c9f400d1b0e33695d00 compiled under strict TypeScript and passed 17 isolated Node assertions. Added Vitest CSV and mesh-reuse regressions; full repository gate remains blocked (git ls-remote DNS failure, Node 22.16.0, pnpm missing). Browser, GPU and physical AR tests not run. No additional dependency, external runtime API, paid service or paid CI.
 
+## Mobile layout quality maintenance (2026-11-29)
+
+- Mobile navigation switches to a compact menu at 1100px, constrains the menu to available width and viewport height, allows internal vertical scrolling and closes on route selection. Short landscape screens avoid stacked sticky navigation.
+- Narrow layouts use shrinkable grid tracks and card minimums capped by available width; emergency, workshop, budget, rescue and practical model panels no longer rely on a minimum track width larger than their container. Typography, footer, form inputs, touch targets, tables and build focus dialog have targeted responsive adjustments. Horizontal overflow is not hidden globally.
+- Practical 3D preview height adapts to narrow viewport height; model subnavigation measures actual sticky header bounds, avoids needless scrolling and honors reduced motion. Comparison tray no longer covers content on small screens.
+- Existing responsive Playwright coverage extended to 320px and 430px, additional English routes, short landscape/open menu and expanded tool panels. These are committed regressions, not executed browser results. No full local release gate, physical mobile device test, GPU benchmark or WCAG certification claimed.
+- Previous PR #12 preview initially failed TS18048 because the native WebXR hit-test source may be undefined; explicitly guard that case before use. Corrected preview reached READY before merge. No new module, model geometry, dependency, paid API or paid CI.
+
 ## Validation language
 
 Every model carries an explicit validation state:
