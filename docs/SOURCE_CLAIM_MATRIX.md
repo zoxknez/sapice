@@ -167,6 +167,13 @@ Source snapshots are examples, not live quotes; confirm VAT, availability, exact
 - MDN Cache API: https://developer.mozilla.org/en-US/docs/Web/API/Cache/put and https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers — service-worker caching pattern, response cloning and lifecycle. Cache limits are project decisions, not guarantees of offline availability.
 - Supplier optimizer uses project-defined assumptions: exact package quotes, one supplier per requirement, non-negative fixed shipping costs and integer cents. No live prices or stock claims. Maintenance records are user notes, not inspection standards or validation evidence.
 
+## Advanced local workshop tools (2026-11-29)
+
+- Three.js GLTFExporter: https://threejs.org/docs/pages/GLTFExporter.html — binary GLB export from existing Three.js scene, not engineering certification. Metric coordinates and project-specific panel placements; framing, supports, hardware and weathering omitted.
+- MDN WebXR Device API: https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API — immersive AR depends on supported hardware/browser and permission. Local hit-test pose is not a surveyed location or dimension. No new remote service.
+- EnergyPlus zone-air heat balance: https://energyplus.readthedocs.io/en/stable/guides/engineering-reference/2.1-basis-for-the-zone-and-air-system-integration.html — physical energy-balance principle. The separate two-node lumped RC implementation is a project approximation, not EnergyPlus. Implicit Euler step comparison measures numerical sensitivity only; independent capacitances, conductances and hourly gains required.
+- Offcut planner uses a deterministic rectangular packing heuristic with declared kerf and trim allowances. No global optimality, grain, defect, joint, or supplier claims. Exact material and thickness matching is enforced.
+
 ## Claims Šapice deliberately does not make
 
 - No "safe to X °C" rating for any model, practical or engineered.
