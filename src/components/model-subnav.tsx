@@ -22,7 +22,10 @@ export function ModelSubnav({items, locale}: {items: readonly ModelSubnavItem[];
     const update = () => {
       frame = 0;
       // A section becomes active once its top passes a line just below the sticky header + subnav.
-      const line = 170;
+      const header=document.querySelector(".site-header");
+      const nav=trackRef.current?.closest(".model-subnav");
+      const stickyBottom=(el:Element|null|undefined)=>el&&getComputedStyle(el).position==="sticky"?el.getBoundingClientRect().bottom:0;
+      const line=Math.max(0,stickyBottom(header),stickyBottom(nav))+16;
       let current: string | null = null;
       for (const section of sections) {
         if (section.getBoundingClientRect().top - line <= 0) current = section.id;
@@ -51,8 +54,10 @@ export function ModelSubnav({items, locale}: {items: readonly ModelSubnavItem[];
     if (!track || !activeId) return;
     const link = track.querySelector<HTMLElement>(`a[href="#${CSS.escape(activeId)}"]`);
     if (!link) return;
-    const left = link.offsetLeft - track.clientWidth / 2 + link.clientWidth / 2;
-    track.scrollTo({left: Math.max(0, left), behavior: "smooth"});
+    const trackRect=track.getBoundingClientRect(),linkRect=link.getBoundingClientRect();
+    if(linkRect.left>=trackRect.left&&linkRect.right<=trackRect.right)return;
+    const left=track.scrollLeft+linkRect.left-trackRect.left-(track.clientWidth-link.clientWidth)/2;
+    track.scrollTo({left:Math.max(0,left),behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   }, [activeId]);
 
   return (
