@@ -7,6 +7,7 @@ import {compilePracticalModel} from "@/lib/practical/compiler";
 import {practicalModels} from "@/data/practical-models";
 import {compileTemplateVariant,eligibleTemplate} from "@/lib/practical/configurator";
 import {projectFiles,safeCsv} from "@/lib/practical/project-package";
+import {quantityMass,envelopeScenario} from "@/lib/practical/quantity-scenarios";
 import {emptyPriceProfile} from "@/lib/catalog/budget";
 
 describe("local ZIP",()=>{
@@ -75,5 +76,19 @@ describe("practical project packages",()=>{
     if(model.params.family!=="PANEL_BOX")throw Error("expected panel box");
     expect(compileTemplateVariant(model,{...model.params.outer,insulationMaterialId:"unknown"}).ok).toBe(false);
     expect(compileTemplateVariant(model,{...model.params.outer,insulationThicknessMm:1}).ok).toBe(false);
+  });
+});
+
+describe("local quantity and envelope sensitivity",()=>{
+  it("distinguishes missing density from measured zero mass",()=>{
+    const report=quantityMass([{materialId:"a",volumeM3:0.02},{materialId:"b",volumeM3:0.01}],{a:500});
+    expect(report.knownKg).toBe(10);
+    expect(report.unknown).toBe(1);
+    expect(report.lines[1].kg).toBeNull();
+  });
+  it("does not conflate exterior solar absorption with transmission",()=>{
+    const result=envelopeScenario({areaM2:3,uWm2K:1,bridgeLengthM:4,psiWmK:0.25,pointWk:0.5,deltaC:10,irradianceWm2:500,sunlitM2:2,absorptivity:0.5});
+    expect(result).toEqual({planeWk:3,bridgeWk:1.5,totalWk:4.5,transmissionW:45,absorbedSolarW:500});
+    expect(envelopeScenario({areaM2:3,uWm2K:1,bridgeLengthM:4,psiWmK:0.25,pointWk:0.5,deltaC:10,irradianceWm2:500,sunlitM2:4,absorptivity:0.5})).toBeNull();
   });
 });
