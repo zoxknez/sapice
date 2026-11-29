@@ -6,6 +6,7 @@ import {Link} from "@/i18n/navigation";
 import type {CatalogEntry} from "@/lib/catalog/entries";
 import {packBatch, packCutParts, type NestablePart} from "@/lib/nesting";
 import {emptyPriceProfile, parsePriceProfile, priceProfileStorageKey, type PriceProfile} from "@/lib/catalog/budget";
+import {downloadCutCsv} from "@/components/practical/cut-order";
 import {unitLabel} from "@/components/catalog/units";
 import type {MaterialOption} from "@/lib/catalog/page-data";
 
@@ -71,14 +72,14 @@ export function RescuePlanner({
     const needed = Math.ceil(animals / perUnit);
     const units = Math.max(1, Math.min(maxUnits, needed));
     const groups = Object.entries(parts).map(([materialId, list]) => {
-      const defaults = materialById[materialId]?.stock ?? {widthMm: 2500, heightMm: 1250};
+      const defaults = materialById[materialId.split(":")[0]]?.stock ?? {widthMm: 2500, heightMm: 1250};
       const dims = stock[materialId] ?? defaults;
       let sheets: ReturnType<typeof packCutParts> = [];
       let singleSheets = 0;
       let error: string | null = null;
       try {
-        sheets = packBatch(list, units, {sheetWidthMm: dims.widthMm, sheetHeightMm: dims.heightMm, kerfMm: 3, marginMm: 10});
-        singleSheets = packCutParts(list, {sheetWidthMm: dims.widthMm, sheetHeightMm: dims.heightMm, kerfMm: 3, marginMm: 10}).length;
+        sheets = packBatch(list, units, {sheetWidthMm: dims.widthMm, sheetHeightMm: dims.heightMm, kerfMm: materialId.startsWith("xps:") || materialId.startsWith("eps:") ? 2 : 3, marginMm: 10});
+        singleSheets = packCutParts(list, {sheetWidthMm: dims.widthMm, sheetHeightMm: dims.heightMm, kerfMm: materialId.startsWith("xps:") || materialId.startsWith("eps:") ? 2 : 3, marginMm: 10}).length;
       } catch (caught) {
         error = caught instanceof Error ? caught.message : String(caught);
       }
@@ -90,18 +91,23 @@ export function RescuePlanner({
       .filter((line) => line.unit !== "SHEET")
       .map((line) => ({...line, quantity: Math.round(line.quantity * units * 100) / 100}));
     const avgHours = (entry.buildTimeMinutes[0] + entry.buildTimeMinutes[1]) / 2 / 60;
-    const perDay = Math.max(1, Math.floor(hoursPerDay / avgHours));
+    const perDay = hoursPerDay / avgHours;
     const lines = [
       ...groups.map((group) => ({materialId: group.materialId, quantity: group.sheets.length, unit: "SHEET" as const})),
       ...otherLines.filter((line) => line.materialId).map((line) => ({materialId: line.materialId as string, quantity: line.quantity, unit: line.unit}))
     ];
-    const missing = lines.filter((line) => !(line.materialId in profile.prices)).length;
-    const cost = lines.reduce((sum, line) => sum + (profile.prices[line.materialId] ?? 0) * line.quantity, 0);
+    const quote = (id: string, unit: string) => profile.prices[id + ":" + unit] ?? (unit === "SHEET" ? undefined : profile.prices[id]);
+    const missing = lines.filter((line) => quote(line.materialId, line.unit) === undefined).length + groups.filter((group) => group.error).length;
+    const cost = lines.reduce((sum, line) => sum + (quote(line.materialId, line.unit) ?? 0) * line.quantity, 0);
     return {needed, units, capacity: units * entry.capacity.recommended, groups, otherLines, avgHours, perDay, days: Math.ceil(units / perDay), cost, missing};
   }, [entry, animals, maxUnits, parts, stock, materialById, hoursPerDay, profile]);
 
   const format = (value: number) => new Intl.NumberFormat(isSr ? "sr-RS" : "en", {style: "currency", currency: profile.currency, maximumFractionDigits: profile.currency === "RSD" ? 0 : 2}).format(value);
-  const nameOf = (id: string) => (isSr ? materialById[id]?.nameSr : materialById[id]?.nameEn) ?? id;
+  const nameOf = (id: string) => {
+    const [material, thickness] = id.split(":");
+    const name = (isSr ? materialById[material]?.nameSr : materialById[material]?.nameEn) ?? material;
+    return thickness ? name + " · " + thickness + " mm" : name;
+  };
 
   return (
     <div className="rescue-layout">
@@ -125,7 +131,7 @@ export function RescuePlanner({
           <input type="number" min={1} max={80} value={hoursPerDay} onChange={(event) => setHoursPerDay(Math.min(80, Math.max(1, Number(event.target.value) || 1)))} />
         </label>
         {Object.keys(parts).map((materialId) => {
-          const dims = stock[materialId] ?? materialById[materialId]?.stock ?? {widthMm: 2500, heightMm: 1250};
+          const dims = stock[materialId] ?? materialById[materialId.split(":")[0]]?.stock ?? {widthMm: 2500, heightMm: 1250};
           return (
             <fieldset key={materialId} className="stock-fieldset">
               <legend>{isSr ? "Format ploče: " : "Sheet size: "}{nameOf(materialId)}</legend>
@@ -145,7 +151,7 @@ export function RescuePlanner({
           <div className="rescue-summary">
             <div><span>{isSr ? "Skloništa" : "Shelters"}</span><strong>{plan.units}</strong>{plan.units < plan.needed && <small>{isSr ? `potrebno ${plan.needed}, ograničeno na ${plan.units}` : `${plan.needed} needed, limited to ${plan.units}`}</small>}</div>
             <div><span>{isSr ? "Kapacitet" : "Capacity"}</span><strong>{plan.capacity}</strong><small>{isSr ? `za ${animals} životinja` : `for ${animals} animals`}</small></div>
-            <div><span>{isSr ? "Radnih dana (procena)" : "Working days (estimate)"}</span><strong>{plan.days}</strong><small>{isSr ? `oko ${plan.perDay} po danu` : `about ${plan.perDay} per day`}</small></div>
+            <div><span>{isSr ? "Radnih dana (procena)" : "Working days (estimate)"}</span><strong>{plan.days}</strong><small>{isSr ? `oko ${plan.perDay.toFixed(2)} po danu` : `about ${plan.perDay.toFixed(2)} per day`}</small></div>
             <div><span>{isSr ? "Trošak (vaše cene)" : "Cost (your prices)"}</span><strong>{plan.missing ? `≥ ${format(plan.cost)}` : format(plan.cost)}</strong><small>{plan.missing ? (isSr ? `nedostaje ${plan.missing} ${pricesWordSr(plan.missing)}` : `${plan.missing} prices missing`) : `${format(plan.cost / plan.units)} / ${isSr ? "sklonište" : "shelter"} · ${format(plan.cost / Math.max(1, plan.capacity))} / ${isSr ? "životinja" : "animal"}`}</small></div>
           </div>
 
@@ -169,6 +175,10 @@ export function RescuePlanner({
             ))}
           </ul>
 
+          <button type="button" disabled={plan.groups.some((group) => group.error)} onClick={() => downloadCutCsv(entry.slug + "-" + entry.planFingerprint + "-batch.csv", [
+            ["model","fingerprint","stock_group","sheet_width_mm","sheet_height_mm","sheet","part","x_mm","y_mm","width_mm","height_mm","source_width_mm","source_height_mm","rotated","shape","rear_height_mm","cutouts_json"],
+            ...plan.groups.flatMap((group) => group.sheets.flatMap((sheet) => sheet.parts.map((part) => [entry.slug,entry.planFingerprint,group.materialId,sheet.widthMm,sheet.heightMm,sheet.index+1,part.partId,part.x,part.y,part.widthMm,part.heightMm,part.sourceWidthMm,part.sourceHeightMm,String(part.rotated),part.shape,part.trapezoidRearHeightMm ?? "",JSON.stringify(part.cutouts ?? [])])))
+          ])}>{isSr ? "Preuzmi CSV za serijsko sečenje" : "Download batch cutting CSV"}</button>
           <details className="cutting-schedule">
             <summary>{isSr ? "Ponovljiv raspored sečenja" : "Repeatable cutting schedule"}</summary>
             {plan.groups.map((group) => (

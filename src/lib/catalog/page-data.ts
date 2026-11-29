@@ -27,6 +27,7 @@ export function sheetPartsBySlug(): Record<string, Record<string, NestablePart[]
         widthMm: part.widthMm,
         heightMm: part.heightMm,
         shape: part.shape,
+        cutouts: part.cutouts,
         trapezoidRearHeightMm: part.trapezoidRearHeightMm
       });
     }
@@ -43,6 +44,21 @@ export function sheetPartNamesBySlug(): Record<string, Record<string, {sr: strin
       if (materialLibrary[part.materialId]?.inventoryUnit !== "SHEET") continue;
       (result[model.slug] ??= {})[part.id] = {sr: part.nameSr, en: part.nameEn};
     }
+  }
+  return result;
+}
+
+/** Batch stock must never mix sheet thicknesses. */
+export function batchSheetPartsBySlug(): Record<string, Record<string, NestablePart[]>> {
+  const result: Record<string, Record<string, NestablePart[]>> = {};
+  for (const model of practicalModels) {
+    const byStock: Record<string, NestablePart[]> = {};
+    for (const part of compilePracticalModel(model).cutParts) {
+      if (materialLibrary[part.materialId]?.inventoryUnit !== "SHEET") continue;
+      const key = part.materialId + ":" + part.thicknessMm;
+      (byStock[key] ??= []).push(part);
+    }
+    result[model.slug] = byStock;
   }
   return result;
 }

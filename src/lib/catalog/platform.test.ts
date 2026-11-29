@@ -129,6 +129,26 @@ describe("budget", () => {
     expect(budgetFit(estimate, 1000)).toBe("UNKNOWN");
   });
 
+  it("does not deduct the same owned item twice across repeated BOM lines", () => {
+    const line = {materialId: "plastic-tote", labelSr: "Kutija", labelEn: "Tote", quantity: 1, unit: "PIECE" as const, priceKey: "plastic-tote:PIECE"};
+    const repeated = {...entry, requiredMaterials: [line, line]};
+    const owned = {version: 1 as const, tools: [], items: [{materialId: "plastic-tote", quantity: 1, unit: "PIECE" as const, offcuts: []}]};
+    const result = budgetEstimate(repeated, {version: 1, currency: "RSD", prices: {"plastic-tote:PIECE": 100}}, owned);
+    expect(result.requiredPurchaseCost).toBe(100);
+    expect(result.lines.map((item) => item.owned)).toEqual([1,0]);
+  });
+
+  it("requires matching full sheet stock and thickness-specific quotes", () => {
+    const line = {materialId: "osb3", labelSr: "OSB", labelEn: "OSB", quantity: 2, unit: "SHEET" as const, priceKey: "osb3:12:SHEET", stock: {thicknessMm: 12, widthMm: 2500, heightMm: 1250}};
+    const sheetEntry = {...entry, requiredMaterials: [line]};
+    const old = {version: 1 as const, tools: [], items: [{materialId: "osb3", quantity: 2, unit: "SHEET" as const, offcuts: []}]};
+    expect(budgetEstimate(sheetEntry, {version: 1, currency: "RSD", prices: {osb3: 100}}, old).complete).toBe(false);
+    const profile = {version: 1 as const, currency: "RSD" as const, prices: {"osb3:12:SHEET": 100}};
+    const exact = {...old, items: [{...old.items[0], thicknessMm: 12, stockWidthMm: 1250, stockHeightMm: 2500}]};
+    expect(budgetEstimate(sheetEntry, profile, exact).requiredPurchaseCost).toBe(0);
+    expect(budgetEstimate(sheetEntry, profile, old).requiredPurchaseCost).toBe(200);
+  });
+
   it("ignores owned material value in the purchase cost but reports it separately", () => {
     const prices = Object.fromEntries(entry.requiredMaterials.map((line) => [line.materialId!, 100]));
     const owned = {version: 1 as const, tools: [], items: [{materialId: "plastic-tote", quantity: 1, unit: "PIECE" as const, offcuts: []}]};

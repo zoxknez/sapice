@@ -19,6 +19,7 @@ import {StructuredData} from "@/components/structured-data";
 import {ThermalScenario} from "@/components/thermal-scenario";
 import {ModelValidationPanel, validationStageLabel} from "@/components/model-validation-panel";
 import {VentilationProvision} from "@/components/ventilation-provision";
+import {EnvironmentScreen} from "@/components/environment-screen";
 import {PrototypeEvidenceWorksheet} from "@/components/prototype-evidence-worksheet";
 import {HeatingProvision} from "@/components/heating-provision";
 import {ModelSubnav} from "@/components/model-subnav";
@@ -443,6 +444,7 @@ export default async function ModelPage({params}: {params: Promise<{locale: AppL
       <CostCalculator modelId={model.id} lines={costLines} locale={locale} />
       <OperatingGuidance model={model} locale={locale} />
       <ModelBuildBook compiled={compiled} locale={locale} />
+      <section className="section tone-soft" id="environment-screen"><div className="shell"><EnvironmentScreen locale={locale} /></div></section>
       <PrototypeEvidenceWorksheet
         locale={locale}
         modelId={model.id}

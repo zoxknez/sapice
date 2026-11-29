@@ -11,6 +11,31 @@ export type SourceRecord = {
 };
 
 export const sources: Record<string, SourceRecord> = {
+  "nasa-power-daily": {id:"nasa-power-daily",publisher:"NASA POWER",title:"Daily API",url:"https://power.larc.nasa.gov/docs/services/api/temporal/daily/",accessedAt:"2026-11-29",tier:1,topics:["weather","climate"],notes:"Gridded daily meteorology and irradiation; not design loads or on-site measurements.",notesSr:"Dnevni meteorološki podaci mreže i zračenje; nisu projektna opterećenja niti merenja na mestu."},
+  "jrc-eurocode-actions": {id:"jrc-eurocode-actions",publisher:"European Commission JRC",title:"Eurocode 1: Actions on structures",url:"https://eurocodes.jrc.ec.europa.eu/EN-Eurocodes/eurocode-1-actions-structures",accessedAt:"2026-11-29",tier:1,topics:["snow","wind","structural-actions"],notes:"Reference for design-action scope, not a calculation of code loads.",notesSr:"Referenca za oblast projektnih opterećenja, ne proračun opterećenja po standardu."},
+  "jrc-national-parameters": {id:"jrc-national-parameters",publisher:"European Commission JRC",title:"Nationally Determined Parameters",url:"https://eurocodes.jrc.ec.europa.eu/en-eurocodes-implementation/nationally-determined-parameters",accessedAt:"2026-11-29",tier:1,topics:["national-annex","snow","wind"],notes:"Local design parameters depend on the applicable national annex.",notesSr:"Lokalni projektni parametri zavise od primenljivog nacionalnog aneksa."},
+  "energyplus-zone-balance": {id:"energyplus-zone-balance",publisher:"EnergyPlus",title:"Basis for the Zone and Air System Integration",url:"https://energyplus.readthedocs.io/en/v26.2.0/guides/engineering-reference/2.1-basis-for-the-zone-and-air-system-integration.html",accessedAt:"2026-11-29",tier:1,topics:["thermal","energy-balance"],notes:"Energy balance principle; Šapice uses a simplified unvalidated one-node scenario.",notesSr:"Princip energetskog bilansa; Šapice koristi pojednostavljen nevalidiran scenario jednog čvora."},
+  "mdn-svg-path": {id:"mdn-svg-path",publisher:"MDN Web Docs",title:"SVG path element",url:"https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/path",accessedAt:"2026-11-29",tier:2,topics:["svg","technical-export"],notes:"SVG outline syntax; not CNC tooling.",notesSr:"Sintaksa SVG obrisa; nije CNC alat."},
+  "npl-dew-point-magnus": {
+    id: "npl-dew-point-magnus", publisher: "National Physical Laboratory",
+    title: "How do I convert between dew point and relative humidity?",
+    url: "https://www.npl.co.uk/resources/q-a/dew-point-and-relative-humidity",
+    accessedAt: "2026-11-29", tier: 1, topics: ["humidity", "dew-point"],
+    notes: "Equation 2 gives saturation vapour pressure over water; inverted analytically for measured surface screening. No interstitial or frost calculation.",
+    notesSr: "Jednačina 2 daje pritisak zasićene pare nad vodom; analitički invertovana za izmerene površine. Bez proračuna vlage unutar zida ili mraza."
+  },
+  "alleycat-shelter-gallery": {
+    id: "alleycat-shelter-gallery", publisher: "Alley Cat Allies", title: "Community Cat Shelter Options Gallery",
+    url: "https://www.alleycat.org/resources/feral-cat-shelter-options-gallery/",
+    accessedAt: "2026-11-29", tier: 2, topics: ["community-cats", "shelter-examples"],
+    notes: "External shelter examples and tradeoffs, not evidence of Šapice builds.", notesSr: "Spoljni primeri i kompromisi, nisu dokazi realizacije Šapice planova."
+  },
+  "alleycatadvocates-winter-shelters": {
+    id: "alleycatadvocates-winter-shelters", publisher: "Alley Cat Advocates", title: "Building Winter Shelters for Community Cats",
+    url: "https://alleycatadvocates.org/creating-winter-shelters/",
+    accessedAt: "2026-11-29", tier: 2, topics: ["community-cats", "shelter-examples"],
+    notes: "External DIY examples and winter care guidance.", notesSr: "Spoljni primeri samostalne izrade i smernice za zimu."
+  },
   "aspcapro-community-cat-winter": {
     id: "aspcapro-community-cat-winter",
     publisher: "ASPCApro",

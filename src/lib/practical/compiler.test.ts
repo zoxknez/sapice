@@ -25,6 +25,40 @@ describe("practical model compiler", () => {
     }
   });
 
+  it("keeps the expanded budget models unique and respects their declared trade-offs", () => {
+    expect(new Set(practicalModels.map((model) => model.slug)).size).toBe(practicalModels.length);
+    expect(new Set(practicalModels.map((model) => model.id)).size).toBe(practicalModels.length);
+    const reclaimed = requireModel("reclaimed-twin-cat-shelter");
+    expect(reclaimed.budgetClass).toBe("FREE_REUSED");
+    expect(compilePracticalModel(reclaimed).thermal.status).toBe("INCOMPLETE");
+    const offcut = requireModel("offcut-raised-dog-bed");
+    expect(offcut.budgetClass).toBe("ULTRA_LOW");
+    expect(compilePracticalModel(offcut).thermal.status).toBe("NOT_APPLICABLE");
+    for (const size of ["small", "medium", "large"]) {
+      const model = requireModel(`covered-economy-dog-${size}`);
+      expect(model.exposure).toBe("COVERED_ONLY");
+      expect(model.budgetClass).toBe("LOW");
+      const plan = compilePracticalModel(model);
+      expect(plan.bom.some((line) => line.id === "roof-covering")).toBe(false);
+      expect(plan.thermal.status).toBe("COMPLETE");
+    }
+    for (const chambers of [2, 3]) {
+      const model = requireModel(`serviceable-private-cat-${chambers}`);
+      const plan = compilePracticalModel(model);
+      expect(plan.envelope.chambers).toBe(chambers);
+      expect(plan.envelope.entrances).toHaveLength(chambers);
+      expect(model.capacity.max).toBe(chambers);
+    }
+    for (const size of ["small", "large"]) {
+      const model = requireModel(`serviceable-xps60-dog-${size}`);
+      expect(model.params.family).toBe("PANEL_BOX");
+      if (model.params.family !== "PANEL_BOX") throw new Error("Expected panel box");
+      expect(model.params.insulation?.thicknessMm).toBe(60);
+      expect(model.params.serviceRoof).toBe(true);
+      expect(model.validationState).toBe("DATA_VALIDATED");
+    }
+  });
+
   it("never claims 3D for practical models", () => {
     expect(practicalModels.every((model) => !model.coverage.includes("THREE_D"))).toBe(true);
   });

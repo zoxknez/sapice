@@ -23,6 +23,9 @@ import type {
 export type RequiredMaterial = {
   /** null when the line is a product/consumable outside the material library (engineered cost lines). */
   materialId: string | null;
+  /** Price identity includes thickness for sheet stock and a unique product key for unmapped items. */
+  priceKey?: string;
+  stock?: {thicknessMm: number; widthMm: number; heightMm: number};
   labelSr: string;
   labelEn: string;
   quantity: number;
@@ -61,6 +64,8 @@ export type CatalogEntry = {
   coverage: CalculationCoverage[];
   validationState: ValidationState;
   footprint: {widthMm: number; depthMm: number; heightMm: number};
+  /** Conservative clear dimensions for one chamber; null for schematic/open plans. */
+  clearSpace?: {widthMm: number; depthMm: number; heightMm: number} | null;
   climateProfile: ShelterModel["climateProfile"] | null;
   thermalStatus: "COMPLETE" | "INCOMPLETE" | "UNAVAILABLE" | "NOT_APPLICABLE";
   usesReusedMaterial: boolean;
@@ -157,11 +162,14 @@ export function engineeredEntry(model: ShelterModel): CatalogEntry {
     coverage: allCoverage,
     validationState: model.validationState,
     footprint: {widthMm: model.dimensions.widthMm, depthMm: model.dimensions.depthMm, heightMm: model.dimensions.frontHeightMm},
+    clearSpace: {widthMm: compiled.internal.chamberClearWidthMm, depthMm: compiled.internal.depthMm, heightMm: Math.min(compiled.internal.frontHeightMm, compiled.internal.rearHeightMm)},
     climateProfile: model.climateProfile,
     thermalStatus: "COMPLETE",
     usesReusedMaterial: false,
     requiredMaterials: lines.map((line) => ({
       materialId: engineeredLineMaterial[line.id] ?? null,
+      priceKey: line.id === "plywood-12-sheet" ? "plywood-exterior:12:SHEET" : line.id === "plywood-9-sheet" ? "plywood-interior:9:SHEET" : line.id === "xps-board" ? `xps:${assemblyInsulationMm(compiled.assemblies.wall)}:SHEET` : engineeredLineMaterial[line.id] ? engineeredLineMaterial[line.id] + ":" + engineeredUnit[line.unit] : "engineered:" + line.id + ":" + engineeredUnit[line.unit],
+      ...(line.id === "plywood-12-sheet" ? {stock: {thicknessMm: 12, widthMm: 2500, heightMm: 1250}} : line.id === "plywood-9-sheet" ? {stock: {thicknessMm: 9, widthMm: 2500, heightMm: 1250}} : line.id === "xps-board" ? {stock: {thicknessMm: assemblyInsulationMm(compiled.assemblies.wall), widthMm: 1250, heightMm: 600}} : {}),
       labelSr: costLineCopy(line, "sr").label,
       labelEn: line.labelEn,
       quantity: line.quantity,
@@ -229,13 +237,23 @@ export function practicalEntry(model: PracticalModel): CatalogEntry {
     coverage: model.coverage,
     validationState: model.validationState,
     footprint: {widthMm: compiled.envelope.widthMm, depthMm: compiled.envelope.depthMm, heightMm: compiled.envelope.heightMm},
+    clearSpace: params.family === "PANEL_BOX" && params.hasFloor && compiled.envelope.interior ? {
+      widthMm: (compiled.envelope.interior.widthMm - (params.chambers - 1) * params.shell.thicknessMm) / params.chambers,
+      depthMm: compiled.envelope.interior.depthMm,
+      heightMm: compiled.envelope.interior.heightMm - (params.outer.frontHeightMm - params.outer.rearHeightMm) / 2
+    } : null,
     climateProfile: null,
     thermalStatus: compiled.thermal.status,
     usesReusedMaterial: model.designClass === "REUSE" || compiled.bom.some((line) => reusedCategory(line.materialId)),
     requiredMaterials: compiled.bom.map((line) => ({
       materialId: line.materialId,
-      labelSr: materialLibrary[line.materialId].nameSr,
-      labelEn: materialLibrary[line.materialId].nameEn,
+      priceKey: line.unit === "SHEET" && line.id.startsWith("sheets-") ? line.materialId + ":" + line.id.slice(("sheets-" + line.materialId + "-").length) + ":SHEET" : line.materialId + ":" + line.unit,
+      ...(line.unit === "SHEET" && line.id.startsWith("sheets-") ? (() => {
+        const group = compiled.nesting.find((g) => line.id === `sheets-${g.materialId}-${g.thicknessMm}`);
+        return group ? {stock: {thicknessMm: group.thicknessMm, widthMm: group.stockWidthMm, heightMm: group.stockHeightMm}} : {};
+      })() : {}),
+      labelSr: materialLibrary[line.materialId].nameSr + (line.unit === "SHEET" && line.id.startsWith("sheets-") ? " · " + line.id.slice(("sheets-" + line.materialId + "-").length) + " mm" : ""),
+      labelEn: materialLibrary[line.materialId].nameEn + (line.unit === "SHEET" && line.id.startsWith("sheets-") ? " · " + line.id.slice(("sheets-" + line.materialId + "-").length) + " mm" : ""),
       quantity: line.quantity,
       unit: line.unit
     })),

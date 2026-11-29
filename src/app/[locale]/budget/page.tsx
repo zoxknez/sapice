@@ -2,9 +2,12 @@ import type {Metadata} from "next";
 import {setRequestLocale} from "next-intl/server";
 import type {AppLocale} from "@/i18n/routing";
 import {localizedMetadata} from "@/lib/seo";
-import {catalogEntries, materialOptions} from "@/lib/catalog/page-data";
+import {catalogEntries} from "@/lib/catalog/page-data";
+import {practicalModels} from "@/data/practical-models";
+import {eligibleTemplate} from "@/lib/practical/configurator";
+import {TemplateConfigurator} from "@/components/practical/template-configurator";
 import {BudgetBuilder, type UpgradeHint} from "@/components/budget-builder";
-import {upgradeEdges} from "@/data/upgrades";
+import {upgradeEdges, upgradeChain} from "@/data/upgrades";
 import {catalogEntry} from "@/lib/catalog/entries";
 import {taxonomyLabel, budgetClassValues} from "@/lib/catalog/taxonomy";
 
@@ -30,7 +33,7 @@ export default async function BudgetPage({params}: {params: Promise<{locale: App
   for (const edge of upgradeEdges) {
     if (upgrades[edge.from]) continue;
     const target = edge.to ? catalogEntry(edge.to) : null;
-    upgrades[edge.from] = {from: edge.from, to: edge.to, nameSr: target?.nameSr ?? edge.addsSr, nameEn: target?.nameEn ?? edge.addsEn};
+    upgrades[edge.from] = {from: edge.from, to: edge.to, nameSr: target?.nameSr ?? edge.addsSr, nameEn: target?.nameEn ?? edge.addsEn, stages: upgradeChain(edge.from).slice(1)};
   }
 
   return (
@@ -46,7 +49,8 @@ export default async function BudgetPage({params}: {params: Promise<{locale: App
         <ol className="budget-scale" aria-label={isSr ? "Klase troška" : "Cost classes"}>
           {budgetClassValues.map((value) => <li key={value}>{taxonomyLabel("budgetClass", value, locale)}</li>)}
         </ol>
-        <BudgetBuilder locale={locale} entries={catalogEntries()} materials={materialOptions()} upgrades={upgrades} />
+        <BudgetBuilder locale={locale} entries={catalogEntries()} upgrades={upgrades} />
+        <TemplateConfigurator locale={locale} models={practicalModels.filter(eligibleTemplate)} />
       </div>
     </section>
   );

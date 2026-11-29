@@ -9,8 +9,8 @@ Open, bilingual plans for practical shelters for cats and dogs, from free emerge
 The repository currently includes:
 
 - SR / EN routing with localized URLs
-- 64 canonical models: 16 engineered reference models (compiler v1.8) and 48 practical models (practical compiler P1.0.0)
-- design classes `EMERGENCY` (3), `REUSE` (9), `BUDGET` (29), `STANDARD_DIY` (7), `ENGINEERED` (16), kept separate from the validation ladder
+- 74 canonical models: 16 engineered reference models (compiler v1.8) and 58 practical models (practical compiler P1.1.0)
+- design classes `EMERGENCY` (3), `REUSE` (11), `BUDGET` (33), `STANDARD_DIY` (11), `ENGINEERED` (16), kept separate from the validation ladder
 - per-model calculation coverage (geometry, BOM, cut list, nesting, thermal transmission, cost, drawing, build guide), derived by the compiler and checked against the declared value
 - deterministic Finder 2.0: hard constraints, lexicographic ranking, "why it matches" and compromises per result, single-constraint relaxations including the smallest sufficient footprint
 - side-by-side model comparison
@@ -60,12 +60,33 @@ Practical models (`src/data/practical-models.ts`) compile through construction f
 
 Thermal status per practical model:
 
-- `COMPLETE` (18): every layer has a sourced λ, so a U-value is shown
-- `INCOMPLETE` (14): some layers are unknown; only the resistance of known layers is shown, no U-value
+- `COMPLETE` (25): every layer has a sourced λ, so a U-value is shown
+- `INCOMPLETE` (15): some layers are unknown; only the resistance of known layers is shown, no U-value
 - `UNAVAILABLE` (6): no controlled insulation layer, for example emergency wraps
-- `NOT_APPLICABLE` (10): open structures without an enclosed space
+- `NOT_APPLICABLE` (12): open structures without an enclosed space
 
 The material library (`src/data/material-library.ts`) has 40 materials: 11 with a sourced λ, 9 with an unknown λ and 20 where thermal behaviour is not modelled. Sources and their limits are listed in [docs/SOURCE_CLAIM_MATRIX.md](docs/SOURCE_CLAIM_MATRIX.md).
+
+The expanded catalog includes covered-only economy dog houses in three sizes, a reclaimed twin cat shelter, a raised dog bed using inspected offcuts, a small rain/wind auxiliary shelter, two private-chamber cat shelters and two serviceable XPS 60 dog houses. Budget classes are planning categories, not quoted prices. These additions require the software release gate and physical review before construction claims can be upgraded.
+
+## Budget and field tools expansion (2026-11-29)
+
+- Budget: local named regional price profiles, dated external supplier references, explicit sheet thickness/unit prices, measured minimum clear chamber and entrance dimensions, available tools and exposure filters, all matching results and phased new-plan costs.
+- Workshop: optional actual stock thickness and dimensions for full-sheet deductions. Older untyped sheets and offcuts are not silently counted as exact matches in the budget.
+- Batch planning: stock grouped by material/thickness, shared layout compared with separate feasible layouts, labour-hour estimate and versioned CSV cutting schedule. Custom sheet formats, supplier packaging and cut tolerances require review.
+- Practical models: lazy WebGL preview of individual cut parts and assembled outer panel-box shell with removable roof (other no-cut-list models have schematic envelopes), cut-order CSV and existing fingerprint-bound prototype worksheet. Assembly omits internal layers, framing and hardware and does not add THREE_D compiler coverage.
+- Environmental tool: NPL Magnus liquid-water dew-point screening using measured indoor air and coldest surface temperatures; ACH only from user-supplied measured flow and volume. No safe animal ventilation target, frost, interstitial condensation or certified temperature claim.
+- Guides: public moderated build registry, currently empty of actual Šapice builds; external galleries clearly separated. Submissions via optional public GitHub issue, with consent and privacy review. No automatic publication or account system.
+
+The additions use the existing Next.js App Router, React, TypeScript, three.js, R3F and Vitest; no dependency upgrades or new services. Full release gate and field validation remain pending. The current practical compiler's geometry, cutout coordination and stock plans require physical/supplier review; CSV is not CNC output.
+
+## Advanced planning tools (2026-11-29)
+
+- Bounded template configurator in the Budget page: eligible single-chamber insulated panel boxes, dimensions +0–10% only, fixed opening/materials, original minimum roof slope, distinct draft fingerprint, deterministic recompile, drawing, BOM and JSON/CSV/SVG export. A variant is not a new canonical model or a reviewed construction plan.
+- Practical compiler P1.1.0 aligns front cutouts across shell, insulation and lining, with raw cut-part geometry diagnostics before stock segmentation. CSV and individual millimetre SVG export are blocked on diagnostics or compiler invariants. This is a conservative 2D check, not complete 3D collision detection.
+- Guides: on-demand NASA POWER daily point history, session caching and local JSON import; missing values remain visible. Independently supplied design pressure × area calculation and 24-hour one-node energy-balance scenario, no automatic load determination, safe temperature or stability claim.
+- No new dependencies or paid services. Local verification command `pnpm verify` runs typecheck, lint, unit tests, build and Playwright. Install dependencies and Chromium locally first.
+- Isolated copies of the new geometry/SVG, climate parsing and scenario functions were strict-TypeScript checked locally and passed 14 Node assertions. This is not the full repository release gate; local clone is blocked by DNS and the required dependencies/runtime are unavailable in this environment.
 
 ## Validation language
 
@@ -267,7 +288,7 @@ The schema is deliberately separate from canonical model definitions.
 
 The application code is under active construction.
 
-GitHub Actions is the remote release gate. On 28 September 2026, run `36412306293` for commit `e24710a` was blocked before runner startup. Its check annotation says the account is locked because of a billing issue (`runner_id: 0`), so no application workflow step ran and the run provides no results for project checks. The committed `pnpm-lock.yaml` is required by the workflow. Restore GitHub Actions billing and rerun the gate before treating hosted CI as green. A successful software run does not establish physical prototype or field-test evidence.
+Hosted GitHub Actions is blocked by billing; the maintainer prefers unpaid local verification. Use `pnpm install --frozen-lockfile`, `pnpm exec playwright install chromium`, then `pnpm verify` with the declared Node/pnpm versions. Record the verified commit SHA and actual results before merging. Hosted CI remains configured but is not manually retried. A successful software run does not establish physical prototype or field-test evidence.
 
 Physical prototype and field-test status require real-world evidence, not code completion.
 

@@ -53,12 +53,26 @@ export type BudgetEstimate = {
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 export function budgetEstimate(entry: CatalogEntry, profile: PriceProfile, workshop: Workshop, units = 1): BudgetEstimate {
+  // Consume a shared inventory balance: repeated BOM lines must not reuse the same stock.
+  const available = new Map<string, number>();
+  const stockKey = (id: string, thickness: number, width: number, height: number) => [id,"SHEET",thickness,Math.min(width,height),Math.max(width,height)].join(":");
+  for (const item of workshop.items) {
+    const key = item.unit === "SHEET" && item.thicknessMm && item.stockWidthMm && item.stockHeightMm ? stockKey(item.materialId,item.thicknessMm,item.stockWidthMm,item.stockHeightMm) : item.materialId + ":" + item.unit;
+    if (Number.isFinite(item.quantity) && item.quantity >= 0) available.set(key, (available.get(key) ?? 0) + item.quantity);
+  }
   const lines: BudgetLine[] = entry.requiredMaterials.map((material) => {
     const required = round2(material.quantity * units);
-    const ownedItem = material.materialId ? workshop.items.find((item) => item.materialId === material.materialId && item.unit === material.unit) : undefined;
-    const owned = Math.min(required, ownedItem?.quantity ?? 0);
+    const key = !material.materialId ? null : material.stock ? stockKey(material.materialId,material.stock.thicknessMm,material.stock.widthMm,material.stock.heightMm) : material.unit === "SHEET" && material.priceKey ? null : material.materialId + ":" + material.unit;
+    const remaining = key ? available.get(key) ?? 0 : 0;
+    const owned = Math.min(required, material.unit === "SHEET" ? Math.floor(remaining) : remaining);
+    if (key) available.set(key, round2(remaining - owned));
     const toBuy = round2(Math.max(0, required - owned));
-    const unitPrice = material.materialId && material.materialId in profile.prices ? profile.prices[material.materialId] : null;
+    const quoted = material.priceKey ? profile.prices[material.priceKey] : material.materialId ? profile.prices[material.materialId + ":" + material.unit] : undefined;
+    const legacy = material.materialId ? profile.prices[material.materialId] : undefined;
+    // Legacy generic prices are allowed only when the model uses a single unit for this material.
+    const singleUnit = entry.requiredMaterials.every((line) => line.materialId !== material.materialId || line.unit === material.unit);
+    const candidate = quoted ?? (singleUnit && !(material.unit === "SHEET" && material.priceKey) ? legacy : undefined);
+    const unitPrice = typeof candidate === "number" && Number.isFinite(candidate) && candidate >= 0 ? candidate : null;
     return {
       materialId: material.materialId,
       labelSr: material.labelSr,

@@ -7,15 +7,15 @@ import type {CatalogEntry} from "@/lib/catalog/entries";
 import {defaultFinderV2Criteria, matchCatalog, type FinderV2Criteria} from "@/lib/catalog/matcher";
 import {budgetEstimate, budgetFit, emptyPriceProfile, parsePriceProfile, priceProfileStorageKey, type PriceProfile} from "@/lib/catalog/budget";
 import {emptyWorkshop, type Workshop} from "@/lib/catalog/inventory";
-import {taxonomyLabel} from "@/lib/catalog/taxonomy-core";
+import {taxonomyLabel, tools, type Tool} from "@/lib/catalog/taxonomy-core";
+import {RegionalPrices} from "@/components/regional-prices";
 import {readWorkshop} from "@/components/catalog/workshop-compare";
 import {unitLabel} from "@/components/catalog/units";
 import {DesignClassTag} from "@/components/catalog/badges";
-import type {MaterialOption} from "@/lib/catalog/page-data";
 
-const presetsRsd = [0, 1000, 2500, 5000, 10000];
+const presetsRsd = [0, 1000, 2500, 3000, 5000, 10000, 20000];
 
-export type UpgradeHint = {from: string; to: string | null; nameSr: string; nameEn: string};
+export type UpgradeHint = {from: string; to: string | null; nameSr: string; nameEn: string; stages?: string[]};
 
 /** Serbian plural for "cena": 1 cena, 2-4 cene, 5+ cena (11-14 cena). */
 function pricesWordSr(count: number) {
@@ -30,22 +30,24 @@ function pricesWordSr(count: number) {
 export function BudgetBuilder({
   locale,
   entries,
-  materials,
   upgrades
 }: {
   locale: AppLocale;
   entries: CatalogEntry[];
-  materials: MaterialOption[];
   upgrades: Record<string, UpgradeHint>;
 }) {
   const isSr = locale === "sr";
   const [profile, setProfile] = useState<PriceProfile>(emptyPriceProfile);
   const [ready, setReady] = useState(false);
-  const [amount, setAmount] = useState(2500);
+  const [amount, setAmount] = useState(3000);
   const [units, setUnits] = useState(1);
   const [useWorkshop, setUseWorkshop] = useState(true);
   const [workshop, setWorkshop] = useState<Workshop>(emptyWorkshop);
   const [criteria, setCriteria] = useState<FinderV2Criteria>({...defaultFinderV2Criteria, count: 1, season: "ANY"});
+
+  const [useTools, setUseTools] = useState(false);
+  const [selectedTools, setSelectedTools] = useState<Tool[]>([]);
+  const [minSpace, setMinSpace] = useState({widthMm: 0, depthMm: 0, heightMm: 0, openingWidthMm: 0, openingHeightMm: 0});
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -55,7 +57,9 @@ export function BudgetBuilder({
       } catch {
         // Unreadable local prices are ignored.
       }
-      setWorkshop(readWorkshop());
+      const savedWorkshop = readWorkshop();
+      setWorkshop(savedWorkshop);
+      setSelectedTools(savedWorkshop.tools);
       setReady(true);
     }, 0);
     return () => window.clearTimeout(timeout);
@@ -70,13 +74,28 @@ export function BudgetBuilder({
     }
   }, [profile, ready]);
 
-  const materialById = useMemo(() => Object.fromEntries(materials.map((material) => [material.id, material])), [materials]);
-  const candidates = useMemo(() => matchCatalog(entries, {...criteria, reuseAllowed: true}).map((match) => match.entry), [entries, criteria]);
+  const candidates = useMemo(() => {
+    const measured = Object.values(minSpace).some((value) => value > 0);
+    return matchCatalog(entries, {...criteria, reuseAllowed: true, tools: useTools ? (selectedTools.length ? selectedTools : ["NONE"]) : []})
+      .map((match) => match.entry)
+      .filter((entry) => {
+        if (!measured) return true;
+        const space = entry.clearSpace;
+        if (!space) return false;
+        const entrance = entry.sketch.entrances[0];
+        return space.widthMm >= minSpace.widthMm && space.depthMm >= minSpace.depthMm && space.heightMm >= minSpace.heightMm &&
+          (minSpace.openingWidthMm === 0 || (entrance?.widthMm ?? 0) >= minSpace.openingWidthMm) &&
+          (minSpace.openingHeightMm === 0 || (entrance?.heightMm ?? 0) >= minSpace.openingHeightMm);
+      });
+  }, [entries, criteria, useTools, selectedTools, minSpace]);
   const pricedIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const entry of candidates) for (const line of entry.requiredMaterials) if (line.materialId) ids.add(line.materialId);
-    return [...ids].sort((a, b) => (materialById[a]?.category ?? "").localeCompare(materialById[b]?.category ?? "") || a.localeCompare(b));
-  }, [candidates, materialById]);
+    const rows = new Map<string, CatalogEntry["requiredMaterials"][number]>();
+    for (const entry of candidates) for (const line of entry.requiredMaterials) {
+      const key = line.priceKey ?? (line.materialId ? line.materialId + ":" + line.unit : null);
+      if (key) rows.set(key, line);
+    }
+    return [...rows.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [candidates]);
 
   const results = useMemo(() => {
     const owned = useWorkshop ? workshop : emptyWorkshop;
@@ -90,6 +109,7 @@ export function BudgetBuilder({
   }, [candidates, profile, workshop, useWorkshop, units, amount]);
 
   const format = (value: number) => new Intl.NumberFormat(isSr ? "sr-RS" : "en", {style: "currency", currency: profile.currency, maximumFractionDigits: profile.currency === "RSD" ? 0 : 2}).format(value);
+  const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const within = results.filter((result) => result.fit === "WITHIN").length;
 
   return (
@@ -97,7 +117,7 @@ export function BudgetBuilder({
       <section className="budget-panel" aria-label={isSr ? "Budžet i cene" : "Budget and prices"}>
         <label>
           <span>{isSr ? "Valuta" : "Currency"}</span>
-          <select value={profile.currency} onChange={(event) => setProfile((current) => ({...current, currency: event.target.value as PriceProfile["currency"]}))}>
+          <select value={profile.currency} onChange={(event) => setProfile({version: 1, currency: event.target.value as PriceProfile["currency"], prices: {}})}>
             {(["RSD", "EUR", "USD", "GBP"] as const).map((currency) => <option key={currency} value={currency}>{currency}</option>)}
           </select>
         </label>
@@ -149,17 +169,38 @@ export function BudgetBuilder({
           <span>{isSr ? "Oduzmi materijal iz „Moja radionica”" : "Subtract materials from “My workshop”"}</span>
         </label>
 
+        <label>
+          <span>{isSr ? "Mesto postavljanja" : "Placement"}</span>
+          <select value={criteria.location} onChange={(event) => setCriteria((current) => ({...current, location: event.target.value as FinderV2Criteria["location"]}))}>
+            <option value="EXPOSED">{isSr ? "Na otvorenom" : "Exposed"}</option>
+            <option value="SHELTERED">{isSr ? "Zaklonjeno" : "Sheltered"}</option>
+            <option value="COVERED">{isSr ? "Pod krovom" : "Under a roof"}</option>
+          </select>
+        </label>
+        {criteria.animal === "cat" && <label><span>{isSr ? "Mačaka po skloništu" : "Cats per shelter"}</span><input type="number" min={1} max={8} value={criteria.count} onChange={(event) => setCriteria((current) => ({...current, count: Math.max(1, Math.min(8, Math.round(Number(event.target.value) || 1)))}))} /></label>}
+        <fieldset>
+          <legend>{isSr ? "Raspoloživi alati" : "Available tools"}</legend>
+          <label className="check-line"><input type="checkbox" checked={useTools} onChange={(event) => setUseTools(event.target.checked)} />{isSr ? "Ograniči na izabrane alate" : "Restrict to selected tools"}</label>
+          {useTools && tools.map((tool) => <label key={tool} className="check-line"><input type="checkbox" checked={selectedTools.includes(tool)} onChange={(event) => setSelectedTools((current) => event.target.checked ? [...current, tool] : current.filter((item) => item !== tool))} />{taxonomyLabel("tool", tool, locale)}</label>)}
+        </fieldset>
+        <fieldset>
+          <legend>{isSr ? "Minimalne slobodne mere prema životinji (mm)" : "Minimum clear dimensions for the animal (mm)"}</legend>
+          <p className="field-help">{isSr ? "Izmerite prostor potreban za stajanje, okretanje i ležanje, sa rezervom za posteljinu, i potreban otvor. Nula ne ograničava meru. Modeli sa nepoznatim unutrašnjim merama se izostavljaju kada koristite filter. Ovo nije potvrda bezbednosti." : "Measure space needed to stand, turn and lie down, allowing for bedding, and the required opening. Zero leaves a dimension unrestricted. Unknown clear dimensions are excluded when filtering. This is not safety certification."}</p>
+          {([["widthMm","Širina komore","Chamber width"],["depthMm","Dubina","Depth"],["heightMm","Najniža visina","Minimum height"],["openingWidthMm","Širina ulaza","Opening width"],["openingHeightMm","Visina ulaza","Opening height"]] as const).map(([key,sr,en]) => <label key={key}><span>{isSr ? sr : en}</span><input type="number" min={0} max={5000} value={minSpace[key]} onChange={(event) => setMinSpace((current) => ({...current, [key]: Math.min(5000, Math.max(0, Number(event.target.value) || 0))}))} /></label>)}
+        </fieldset>
+        <RegionalPrices locale={locale} profile={profile} onLoad={setProfile} />
         <details className="price-editor">
           <summary>{isSr ? `Moje cene (${Object.keys(profile.prices).length} uneto)` : `My prices (${Object.keys(profile.prices).length} entered)`}</summary>
           <p className="field-help">{isSr ? "Unesite cene koje stvarno plaćate. Šapice ne izmišlja tržišne cene; prazno polje znači da cena nije poznata." : "Enter the prices you actually pay. Šapice does not invent market prices; an empty field means the price is unknown."}</p>
-          {pricedIds.map((id) => (
+          {pricedIds.map(([id, line]) => (
             <label key={id} className="price-row">
-              <span>{isSr ? materialById[id]?.nameSr : materialById[id]?.nameEn} <small>/ {unitLabel(materialById[id]?.unit ?? "PIECE", locale)}</small></span>
-              <input type="number" min={0} step="any" inputMode="decimal" value={profile.prices[id] ?? ""} placeholder="?"
+              <span>{isSr ? line.labelSr : line.labelEn} <small>/ {unitLabel(line.unit, locale)}</small></span>
+              <input type="number" min={0} step="any" inputMode="decimal" value={profile.prices[id] ?? (line.unit !== "SHEET" && line.materialId ? profile.prices[line.materialId] : undefined) ?? ""} placeholder="?"
                 onChange={(event) => {
                   const raw = event.target.value;
                   setProfile((current) => {
                     const prices = {...current.prices};
+                    if (line.materialId && line.unit !== "SHEET") delete prices[line.materialId];
                     if (raw === "" || !Number.isFinite(Number(raw))) delete prices[id];
                     else prices[id] = Math.max(0, Number(raw));
                     return {...current, prices};
@@ -176,8 +217,9 @@ export function BudgetBuilder({
           <strong>{within}</strong> {isSr ? `modela staje u ${format(amount)}` : `models fit within ${format(amount)}`}
           {" · "}{results.filter((result) => result.fit === "UNKNOWN").length} {isSr ? "bez dovoljno cena" : "without enough prices"}
         </p>
+        {results.length === 0 && <p>{isSr ? "Nema modela koji zadovoljavaju sve uslove. Proverite mere, alate i mesto postavljanja." : "No models satisfy all constraints. Review dimensions, tools and placement."}</p>}
         <div className="budget-results">
-          {results.slice(0, 18).map(({entry, estimate, fit}) => {
+          {results.map(({entry, estimate, fit}) => {
             const next = upgrades[entry.slug];
             return (
               <article key={entry.id} className={`budget-result fit-${fit.toLowerCase()}`}>
@@ -202,14 +244,24 @@ export function BudgetBuilder({
                     {next.to ? <Link href={{pathname: "/models/[slug]", params: {slug: next.to}}}>{isSr ? next.nameSr : next.nameEn}</Link> : (isSr ? next.nameSr : next.nameEn)}
                   </p>
                 )}
+                {!!next?.stages?.length && <details>
+                  <summary>{isSr ? "Faze nadogradnje i budžeti" : "Upgrade stages and budgets"}</summary>
+                  <p className="field-help">{isSr ? "Svaka faza je cena zasebnog novog plana za isti broj kućica, bez oduzimanja delova prethodne faze. Ponovna upotreba se proverava ručno." : "Each phase prices a separate new plan for the same number of shelters, without subtracting parts from earlier stages. Verify reuse manually."}</p>
+                  <ol>{next.stages.map((slug) => {
+                    const target = bySlug.get(slug);
+                    if (!target) return null;
+                    const cost = budgetEstimate(target, profile, emptyWorkshop, units);
+                    return <li key={slug}><Link href={{pathname: "/models/[slug]", params: {slug}}}>{isSr ? target.nameSr : target.nameEn}</Link> · {cost.complete ? format(cost.requiredPurchaseCost) : (isSr ? "nepotpune cene" : "incomplete prices")}</li>;
+                  })}</ol>
+                </details>}
               </article>
             );
           })}
         </div>
         <p className="metric-disclaimer">
           {isSr
-            ? "Iznosi su zbir vaših cena puta količine iz modela. Dostava, alat, rad i porezi nisu uključeni. Ako je materijal već vaš, njegova cena se ne dodaje kupovini, ali se prikazuje odvojeno."
-            : "Amounts are your prices times the model quantities. Delivery, tools, labour and taxes are not included. Material you already own is not added to the purchase but is shown separately."}
+            ? "Iznosi su zbir vaših cena puta količine iz modela. Dostava, alat, rad i porezi nisu uključeni. Proverite format ploče. Zalihe punih ploča oduzimaju se samo ako odgovaraju debljina i format u Mojoj radionici; ostaci se proveravaju odvojeno. Za prodaju na pakovanje proverite minimalnu količinu kod dobavljača. Promena valute briše aktivne cene; prethodno sačuvajte regionalni profil. Ako je materijal već vaš, njegova cena se ne dodaje kupovini, ali se prikazuje odvojeno."
+            : "Amounts are your prices times the model quantities. Delivery, tools, labour and taxes are not included. Verify sheet format. Full sheets are deducted only when their thickness and format match My workshop; offcuts are checked separately. Verify minimum order quantities for packaged products. Changing currency clears active prices; save a regional profile first. Material you already own is not added to the purchase but is shown separately."}
         </p>
       </section>
     </div>

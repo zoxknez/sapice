@@ -1,4 +1,5 @@
 import {getLibraryMaterial, materialLibrary, type LibraryMaterial} from "@/data/material-library";
+import {auditCutParts} from "@/lib/practical/geometry-audit";
 import {deterministicFingerprint} from "@/lib/fingerprint";
 import {packCutParts, type NestablePart, type PackedSheet} from "@/lib/nesting";
 import type {CalculationCoverage} from "@/lib/catalog/taxonomy";
@@ -18,7 +19,7 @@ import type {
 import {familySteps} from "@/lib/practical/steps";
 import {inspectionPlan, type InspectionItem} from "@/lib/practical/inspection";
 
-export const practicalCompilerVersion = "P1.0.0";
+export const practicalCompilerVersion = "P1.1.0";
 
 /** Same orientation-specific surface resistances as engineered thermal method v1.2 (ISO 6946). */
 export const surfaceResistances = {wallRsi: 0.13, roofRsi: 0.1, floorRsi: 0.17, rse: 0.04} as const;
@@ -276,7 +277,8 @@ function compilePanelBox(model: PracticalModel, p: PanelBoxParams): FamilyResult
   const add = (part: Omit<PracticalCutPart, "quantity" | "shape"> & Partial<Pick<PracticalCutPart, "quantity" | "shape">>) =>
     cutParts.push({quantity: 1, shape: "rectangle", ...part, widthMm: round(part.widthMm), heightMm: round(part.heightMm), trapezoidRearHeightMm: part.trapezoidRearHeightMm === undefined ? undefined : round(part.trapezoidRearHeightMm)});
 
-  const frontCutouts = (height: number) => centers.map((center) => roundedCutout(center, height, p.entrance.widthMm, p.entrance.heightMm, p.entrance.sillMm));
+  // All layers share the same physical opening; local coordinates account for the layer inset and raised floor.
+  const frontCutouts = (height: number, inset = 0, floorOffset = 0) => centers.map((center) => roundedCutout(center - inset, height, p.entrance.widthMm, p.entrance.heightMm, p.entrance.sillMm - floorOffset));
   const rearCutouts = (height: number, width: number) =>
     p.secondaryOpening?.wall === "REAR" ? [roundedCutout(width / 2, height, p.secondaryOpening.widthMm, p.secondaryOpening.heightMm, p.secondaryOpening.sillMm)] : undefined;
 
@@ -303,7 +305,7 @@ function compilePanelBox(model: PracticalModel, p: PanelBoxParams): FamilyResult
     const ins = p.insulation;
     const insName = names(ins.materialId);
     if (fi > 0) add({id: "ins-floor", nameSr: `Izolacija poda · ${insName.sr}`, nameEn: `Floor insulation · ${insName.en}`, materialId: ins.materialId, thicknessMm: ti, widthMm: W - 2 * ts, heightMm: D - 2 * ts});
-    add({id: "ins-front", nameSr: `Izolacija prednjeg zida · ${insName.sr}`, nameEn: `Front wall insulation · ${insName.en}`, materialId: ins.materialId, thicknessMm: ti, widthMm: W - 2 * ts, heightMm: wallFront - fi - fl, cutouts: frontCutouts(wallFront - fi - fl)});
+    add({id: "ins-front", nameSr: `Izolacija prednjeg zida · ${insName.sr}`, nameEn: `Front wall insulation · ${insName.en}`, materialId: ins.materialId, thicknessMm: ti, widthMm: W - 2 * ts, heightMm: wallFront - fi - fl, cutouts: frontCutouts(wallFront - fi - fl, ts, fi + fl)});
     add({id: "ins-rear", nameSr: `Izolacija zadnjeg zida · ${insName.sr}`, nameEn: `Rear wall insulation · ${insName.en}`, materialId: ins.materialId, thicknessMm: ti, widthMm: W - 2 * ts, heightMm: wallRear - fi - fl, cutouts: rearCutouts(wallRear - fi - fl, W - 2 * ts)});
     add({id: "ins-side", nameSr: `Izolacija bočnog zida · ${insName.sr}`, nameEn: `Side wall insulation · ${insName.en}`, materialId: ins.materialId, thicknessMm: ti, widthMm: D - 2 * ts - 2 * ti, heightMm: heightAt(ts + ti) - fi - fl, shape: "trapezoid", trapezoidRearHeightMm: heightAt(D - ts - ti) - fi - fl, quantity: 2});
     if (ri > 0) add({id: "ins-roof", nameSr: `Izolacija krova · ${insName.sr}`, nameEn: `Roof insulation · ${insName.en}`, materialId: ins.materialId, thicknessMm: ti, widthMm: W - 2 * wallLayer, heightMm: slope(innerDepth)});
@@ -313,7 +315,7 @@ function compilePanelBox(model: PracticalModel, p: PanelBoxParams): FamilyResult
     const lin = p.lining;
     const linName = names(lin.materialId);
     if (fl > 0) add({id: "lin-floor", nameSr: `Obloga poda · ${linName.sr}`, nameEn: `Floor lining · ${linName.en}`, materialId: lin.materialId, thicknessMm: tl, widthMm: W - 2 * ts, heightMm: D - 2 * ts});
-    add({id: "lin-front", nameSr: `Obloga prednjeg zida · ${linName.sr}`, nameEn: `Front wall lining · ${linName.en}`, materialId: lin.materialId, thicknessMm: tl, widthMm: W - 2 * ts - 2 * ti, heightMm: wallFront - fi - fl, cutouts: frontCutouts(wallFront - fi - fl)});
+    add({id: "lin-front", nameSr: `Obloga prednjeg zida · ${linName.sr}`, nameEn: `Front wall lining · ${linName.en}`, materialId: lin.materialId, thicknessMm: tl, widthMm: W - 2 * ts - 2 * ti, heightMm: wallFront - fi - fl, cutouts: frontCutouts(wallFront - fi - fl, ts + ti, fi + fl)});
     add({id: "lin-rear", nameSr: `Obloga zadnjeg zida · ${linName.sr}`, nameEn: `Rear wall lining · ${linName.en}`, materialId: lin.materialId, thicknessMm: tl, widthMm: W - 2 * ts - 2 * ti, heightMm: wallRear - fi - fl, cutouts: rearCutouts(wallRear - fi - fl, W - 2 * ts - 2 * ti)});
     add({id: "lin-side", nameSr: `Obloga bočnog zida · ${linName.sr}`, nameEn: `Side wall lining · ${linName.en}`, materialId: lin.materialId, thicknessMm: tl, widthMm: innerDepth, heightMm: heightAt(wallLayer) - fi - fl, shape: "trapezoid", trapezoidRearHeightMm: heightAt(D - wallLayer) - fi - fl, quantity: 2});
     if (rl > 0) add({id: "lin-roof", nameSr: `Obloga krova · ${linName.sr}`, nameEn: `Roof lining · ${linName.en}`, materialId: lin.materialId, thicknessMm: tl, widthMm: W - 2 * wallLayer, heightMm: slope(innerDepth)});
@@ -1085,6 +1087,7 @@ export function compilePracticalModel(model: PracticalModel) {
     steps,
     inspection,
     derivedCoverage,
+    geometryIssues: auditCutParts(family.cutParts),
     invariantViolations: [...family.invariants, ...segmented.violations]
   };
 }

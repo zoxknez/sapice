@@ -282,5 +282,13 @@ export function packBatch(
   const batched = Array.from({length: units}, (_, unit) =>
     parts.map((part) => ({...part, id: `u${unit + 1}-${part.id}`}))
   ).flat();
-  return packCutParts(batched, options);
+  const shared = packCutParts(batched, options);
+  // The heuristic is not globally optimal. Never choose a shared layout worse
+  // than replicating the independently packed, feasible single-unit plan.
+  const single = packCutParts(parts, options);
+  if (shared.length <= single.length * units) return shared;
+  return Array.from({length: units}, (_, unit) => single.map((sheet) => ({
+    ...sheet, index: unit * single.length + sheet.index,
+    parts: sheet.parts.map((part) => ({...part, partId: `u${unit + 1}-${part.partId}`}))
+  }))).flat();
 }
