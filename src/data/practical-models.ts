@@ -1229,7 +1229,165 @@ const drafts: Draft[] = [
       "Retrofit Existing Dog House",
       "The order of work for an existing house: roof and water first, then raising, entrance protection, and only then insulation with a protective lining. Shown for a reference house; enter your own house in the retrofit tool."
     )
-  }
+  },
+
+  // ───────────── Expanded budget choices ─────────────
+  {
+    id: "reclaimed-twin-cat-01",
+    slug: "reclaimed-twin-cat-shelter",
+    designClass: "REUSE",
+    structureType: "SLEEPING_SHELTER",
+    animal: "cat",
+    animalSizeClass: "standard",
+    capacity: {recommended: 2, max: 2},
+    seasons: ["WINTER", "WIND"],
+    exposure: "COVERED_ONLY",
+    emergencyOnly: false,
+    difficulty: "INTERMEDIATE",
+    tools: ["HAND_SAW", "JIGSAW", "DRILL"],
+    buildTimeMinutes: [300, 540],
+    budgetClass: "FREE_REUSED",
+    coverage: COV_CUT,
+    sourceIds: ["aspcapro-community-cat-winter", "alleycat-providing-shelter", "epa-cca-treated-wood"],
+    bedding: "straw",
+    params: panelBox({outer: {widthMm: 1050, depthMm: 600, frontHeightMm: 560, rearHeightMm: 500}, shell: {materialId: "scrap-lumber", thicknessMm: 20}, insulation: {materialId: "eps", thicknessMm: 30}, lining: {materialId: "plywood-interior", thicknessMm: 6}, chambers: 2, entrance: {...catEntrance, count: 2}, roofCoveringId: null, roofOverhangMm: 20, serviceRoof: true, groundClearanceMm: 80}),
+    translations: t(
+      "Dvokomorna kućica od proverene stare građe",
+      "Dva odvojena prostora sa po jednim ulazom, samo pod postojećim krovom. Proveriti poreklo drveta, zaštititi izolaciju i ivice. Besplatna izrada samo ako je sav materijal već dostupan.",
+      "Reclaimed Twin Cat Shelter",
+      "Two separate spaces with one entrance each, only under an existing roof. Check wood provenance and protect insulation and edges. Zero purchase cost only if all materials are already available."
+    )
+  },
+  {
+    id: "offcut-raised-dog-bed-01",
+    slug: "offcut-raised-dog-bed",
+    designClass: "REUSE",
+    structureType: "RAISED_PLATFORM",
+    animal: "dog",
+    animalSizeClass: "small",
+    capacity: {recommended: 1, max: 1},
+    seasons: ["SUMMER", "ALL_SEASON"],
+    exposure: "COVERED_ONLY",
+    emergencyOnly: false,
+    difficulty: "BASIC",
+    tools: ["HAND_SAW", "DRILL"],
+    buildTimeMinutes: [60, 120],
+    budgetClass: "ULTRA_LOW",
+    coverage: COV_CUT,
+    sourceIds: ["humane-world-heatwave", "humane-world-pets-cold", "epa-cca-treated-wood"],
+    bedding: "none",
+    params: {family: "RAISED_PLATFORM", top: {widthMm: 650, depthMm: 500}, topLayer: {materialId: "plywood-exterior", thicknessMm: 18}, heightMm: 100, legProfileMm: [45, 70], legCount: 4},
+    translations: t(
+      "Podignuto ležište od ostatka šperploče za malog psa",
+      "Koristi provereni ostatak ploče i letve umesto cele nove ploče, ako mere odgovaraju. Za suvo, zasenjeno mesto. Proveriti nosivost, stabilnost i ivice pre upotrebe; nije zimska kućica.",
+      "Offcut Raised Bed for a Small Dog",
+      "Use an inspected plywood offcut and battens instead of a new full sheet when dimensions fit. For a dry shaded location. Check load capacity, stability and edges before use; not a winter house."
+    )
+  },
+  {
+    id: "rain-wind-small-dog-01",
+    slug: "rain-wind-small-dog-shelter",
+    designClass: "BUDGET",
+    structureType: "WINDBREAK",
+    animal: "dog",
+    animalSizeClass: "small",
+    capacity: {recommended: 1, max: 1},
+    seasons: ["RAIN", "WIND"],
+    exposure: "SHELTERED",
+    emergencyOnly: false,
+    difficulty: "BASIC",
+    tools: ["HAND_SAW", "JIGSAW", "DRILL"],
+    buildTimeMinutes: [120, 240],
+    budgetClass: "LOW",
+    coverage: COV_CUT,
+    sourceIds: DOG_SOURCES,
+    bedding: "none",
+    params: shade({footprint: {widthMm: 800, depthMm: 650}, clearHeightFrontMm: 750, clearHeightRearMm: 650, roof: {materialId: "osb3", thicknessMm: 12}, roofCoveringId: "bitumen-membrane", sides: "BACK_AND_SIDE", sidePanel: {materialId: "osb3", thicknessMm: 12}, platform: null, roofOverhangMm: 80}),
+    translations: t(
+      "Mali pomoćni zaklon od kiše i vetra",
+      "Otvoren dnevni zaklon sa krovom, zadnjim i jednim bočnim zidom, bez dodatnog poda. Samo na suvoj podlozi, zaklonjen od jakog vetra. Nije zimsko sklonište za spavanje.",
+      "Small Rain and Wind Auxiliary Shelter",
+      "Open daytime cover with a roof, rear wall and one side wall, without an additional floor. Dry ground and a sheltered location only. Not a winter sleeping shelter."
+    )
+  },
+  ...(["small", "medium", "large"] as const).map((size): Draft => ({
+    id: `covered-economy-dog-${size}-01`,
+    slug: `covered-economy-dog-${size}`,
+    designClass: "BUDGET",
+    structureType: "SLEEPING_SHELTER",
+    animal: "dog",
+    animalSizeClass: size,
+    capacity: {recommended: 1, max: 1},
+    seasons: ["WINTER", "WIND"],
+    exposure: "COVERED_ONLY",
+    emergencyOnly: false,
+    difficulty: "BASIC",
+    tools: ["HAND_SAW", "JIGSAW", "DRILL"],
+    buildTimeMinutes: size === "large" ? [360, 600] : [240, 420],
+    budgetClass: "LOW",
+    coverage: COV_FULL,
+    sourceIds: [...DOG_SOURCES, "iso-10456-2007", "doe-basc-insulation-r-values"],
+    bedding: "straw",
+    params: panelBox({outer: dogBox[size], shell: {materialId: "osb3", thicknessMm: 12}, insulation: {materialId: "eps", thicknessMm: 30}, lining: {materialId: "plywood-interior", thicknessMm: 6}, groundClearanceMm: 80, roofCoveringId: null, roofOverhangMm: 10, serviceRoof: true, entrance: dogEntrance[size]}),
+    translations: t(
+      `Ekonomična kućica pod krovom za ${size === "small" ? "malog" : size === "medium" ? "srednjeg" : "velikog"} psa`,
+      "OSB/3, EPS od 30 mm, zaštitna obloga i servisni krov bez spoljnog pokrivača. Samo pod postojećim krovom, na suvom mestu. Zaštititi ivice, izmeriti psa i obezbediti boravak unutra pri ekstremnim uslovima.",
+      `Covered Economy Dog House ${size === "small" ? "Small" : size === "medium" ? "Medium" : "Large"}`,
+      "OSB/3, 30 mm EPS, protective lining and a service roof without exterior covering. Only under an existing roof in a dry location. Seal edges, measure the dog and provide indoor care in extreme conditions."
+    )
+  })),
+  ...([2, 3] as const).map((chambers): Draft => ({
+    id: `serviceable-private-cat-${chambers}-01`,
+    slug: `serviceable-private-cat-${chambers}`,
+    designClass: "STANDARD_DIY",
+    structureType: "SLEEPING_SHELTER",
+    animal: "cat",
+    animalSizeClass: "standard",
+    capacity: {recommended: chambers, max: chambers},
+    seasons: ["WINTER", "RAIN", "WIND"],
+    exposure: "EXPOSED_OK",
+    emergencyOnly: false,
+    difficulty: "ADVANCED",
+    tools: ["CIRCULAR_SAW", "JIGSAW", "DRILL"],
+    buildTimeMinutes: chambers === 2 ? [420, 720] : [540, 900],
+    budgetClass: "MEDIUM",
+    coverage: COV_FULL,
+    sourceIds: ["aspcapro-community-cat-winter", "alleycat-providing-shelter", "fibran-xps-300", "iso-10456-2007"],
+    bedding: "straw",
+    params: panelBox({outer: {widthMm: chambers === 2 ? 1250 : 1800, depthMm: 650, frontHeightMm: 600, rearHeightMm: 530}, shell: {materialId: "plywood-exterior", thicknessMm: 12}, insulation: {materialId: "xps", thicknessMm: 50}, lining: {materialId: "plywood-interior", thicknessMm: 6}, groundClearanceMm: 120, roofOverhangMm: 60, roofCoveringId: "epdm", serviceRoof: true, chambers, entrance: {...catEntrance, count: chambers}}),
+    translations: t(
+      `Servisna kućica sa ${chambers} pojedinačne komore za mačke`,
+      "Po jedna komora i jedan ulaz za svaku mačku, sa XPS-om od 50 mm, zaštitnom oblogom i EPDM pokrivačem. Za mačke koje ne dele ležaj. Krov mora imati pouzdanu potporu pri otvaranju; nadzirati korišćenje.",
+      `Serviceable Private Cat Shelter - ${chambers} Chambers`,
+      "One chamber and entrance per cat, with 50 mm XPS, protective lining and an EPDM covering. For cats that do not share a bed. Provide a reliable roof support when open; monitor use."
+    )
+  })),
+  ...(["small", "large"] as const).map((size): Draft => ({
+    id: `serviceable-xps60-dog-${size}-01`,
+    slug: `serviceable-xps60-dog-${size}`,
+    designClass: "STANDARD_DIY",
+    structureType: "SLEEPING_SHELTER",
+    animal: "dog",
+    animalSizeClass: size,
+    capacity: {recommended: 1, max: 1},
+    seasons: ["WINTER", "RAIN", "WIND"],
+    exposure: "EXPOSED_OK",
+    emergencyOnly: false,
+    difficulty: "ADVANCED",
+    tools: ["CIRCULAR_SAW", "JIGSAW", "DRILL"],
+    buildTimeMinutes: size === "large" ? [660, 1080] : [480, 780],
+    budgetClass: "MEDIUM",
+    coverage: COV_FULL,
+    sourceIds: [...DOG_SOURCES, "fibran-xps-300", "iso-10456-2007"],
+    bedding: "washable-dog-bed",
+    params: panelBox({outer: dogBox[size], shell: {materialId: "plywood-exterior", thicknessMm: 15}, insulation: {materialId: "xps", thicknessMm: 60}, lining: {materialId: "plywood-interior", thicknessMm: 9}, groundClearanceMm: 120, raiseWith: "LEGS", roofOverhangMm: size === "large" ? 30 : 80, roofCoveringId: "epdm", serviceRoof: true, entrance: dogEntrance[size]}),
+    translations: t(
+      `Servisna XPS 60 kućica za ${size === "small" ? "malog" : "velikog"} psa`,
+      "Pasivna konstrukcija sa XPS-om od 60 mm, oblogom od 9 mm, podignutim podom i servisnim EPDM krovom. Proveriti unutrašnje mere prema konkretnom psu, stabilnost, ventilaciju i potporu otvorenog krova; bez garancije temperature.",
+      `Serviceable XPS 60 Dog House ${size === "small" ? "Small" : "Large"}`,
+      "Passive design with 60 mm XPS, 9 mm lining, raised floor and an EPDM service roof. Check interior dimensions against the actual dog, stability, ventilation and open-roof support; no temperature guarantee."
+    )
+  }))
 ];
 
 export const practicalModels: PracticalModel[] = drafts.map((draft) =>
