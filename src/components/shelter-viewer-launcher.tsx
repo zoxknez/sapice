@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import {useLocale} from "next-intl";
-import {useState, type ReactNode} from "react";
+import {Component, useState, type ReactNode} from "react";
 import type {AppLocale} from "@/i18n/routing";
 import type {CompiledShelterModel} from "@/lib/compiler";
 import styles from "./shelter-viewer-launcher.module.css";
@@ -25,6 +25,14 @@ function ViewerLoading() {
   );
 }
 
+class ViewerBoundary extends Component<{children:ReactNode;isSr:boolean;onReset:()=>void},{failed:boolean}>{
+  state={failed:false};
+  static getDerivedStateFromError(){return {failed:true};}
+  render(){
+    if(!this.state.failed)return this.props.children;
+    return <div className="viewer viewer-failure"><p role="alert">{this.props.isSr?"3D prikaz nije dostupan na ovom uređaju. Tehnički crteži i uputstva ostaju dostupni.":"3D viewer is unavailable on this device. Technical drawings and instructions remain available."}</p><button type="button" className={styles.launchButton} onClick={this.props.onReset}>{this.props.isSr?"Vrati pregled":"Return to preview"}</button></div>;
+  }
+}
 export function ShelterViewerLauncher({
   compiled,
   locale,
@@ -38,7 +46,7 @@ export function ShelterViewerLauncher({
   const isSr = locale === "sr";
 
   if (requested) {
-    return <InteractiveShelterViewer compiled={compiled} locale={locale} />;
+    return <ViewerBoundary key={compiled.planFingerprint+":"+locale} isSr={isSr} onReset={()=>setRequested(false)}><InteractiveShelterViewer compiled={compiled} locale={locale} /></ViewerBoundary>;
   }
 
   return (
