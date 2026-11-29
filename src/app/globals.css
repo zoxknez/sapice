@@ -3478,3 +3478,5 @@ main:focus { outline: none; }
 @media print {
   .compare-card-go { display: none !important; }
 }
+
+.viewer.viewer-failure { display: grid; align-content: center; justify-items: start; gap: 12px; min-height: 220px; height: auto; padding: 20px; overflow-wrap: anywhere; }
