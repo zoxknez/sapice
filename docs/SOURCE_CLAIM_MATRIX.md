@@ -196,6 +196,12 @@ Source snapshots are examples, not live quotes; confirm VAT, availability, exact
 - IndexedDB uses browser-local object stores and transactions. Schema, 20-record/128-MiB bounds and standalone archive page are project decisions. Not durable remote backup; browser may evict local data.
 - PDF 1.4 generator uses ASCII text streams, standard Courier, byte offsets and xref table. Isolated sample parsed and rendered with Poppler. Unicode HTML remains the full printable guide; PDF summary does not include CAD drawings or certify fabrication.
 
+## Shelter registry and 3D section follow-up (2026-11-29)
+
+- DENSO WAVE QR Code versions and error correction: https://www.qrcode.com/en/about/version.html and https://www.qrcode.com/en/about/error_correction.html. Restricted version 3-L byte-mode encoding (29 x 29) and fixed mask 0; project-specific payload and four-module border. Isolated matrix comparison with Python qrcode for three IDs matched every module. Level L and fixed mask are project decisions, not outdoor durability or scan reliability guarantees.
+- Three.js material clipping and renderer documentation: https://threejs.org/docs/pages/Material.html and https://threejs.org/docs/pages/WebGLRenderer.html. World-space clipping planes affect visualization only, do not generate closed section solids or modify exports. Oriented bounding box diagnostics use the existing Three.js OBB addon and nominal tolerance, not full solid/triangle intersections.
+- Local UUID registry and inspection dates are user records, not public tracking, live synchronization, validated prototype evidence or automatic maintenance notifications.
+
 ## Claims Šapice deliberately does not make
 
 - No "safe to X °C" rating for any model, practical or engineered.
