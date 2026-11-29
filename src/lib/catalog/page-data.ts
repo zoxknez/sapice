@@ -21,7 +21,7 @@ export function sheetPartsBySlug(): Record<string, Record<string, NestablePart[]
     const byMaterial: Record<string, NestablePart[]> = {};
     for (const part of compiled.cutParts) {
       if (materialLibrary[part.materialId]?.inventoryUnit !== "SHEET") continue;
-      (byMaterial[part.materialId] ??= []).push({
+      (byMaterial[part.materialId+":"+part.thicknessMm] ??= []).push({
         id: part.id,
         quantity: part.quantity,
         widthMm: part.widthMm,
