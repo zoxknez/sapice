@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
 import {Link} from "@/i18n/navigation";
 import type {CatalogEntry} from "@/lib/catalog/entries";
@@ -37,6 +37,9 @@ export function WorkshopBuilder({
   const isSr = locale === "sr";
   const [workshop, setWorkshop] = useState<Workshop>(emptyWorkshop);
   const [ready, setReady] = useState(false);
+  const [storageNotice,setStorageNotice]=useState("");
+  const snapshot=useRef<string|null|undefined>(undefined);
+  const lastState=useRef(JSON.stringify(emptyWorkshop));
   const [picker, setPicker] = useState(materials[0]?.id ?? "");
   const [criteria, setCriteria] = useState<FinderV2Criteria>({...defaultFinderV2Criteria, count: 1, season: "ANY"});
   const [scrapOnly, setScrapOnly] = useState(false);
@@ -44,24 +47,37 @@ export function WorkshopBuilder({
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       try {
-        const raw = window.localStorage.getItem(workshopStorageKey);
-        if (raw) setWorkshop(parseWorkshop(JSON.parse(raw)));
+        const raw=window.localStorage.getItem(workshopStorageKey);
+        const data=raw===null?emptyWorkshop:JSON.parse(raw);
+        if(!(data&&data.version===1&&Array.isArray(data.items)&&Array.isArray(data.tools)))throw Error("invalid data");
+        const loaded=parseWorkshop(data);
+        snapshot.current=raw;
+        lastState.current=JSON.stringify(loaded);
+        setWorkshop(loaded);
       } catch {
-        // Ignore unreadable local data.
+        setStorageNotice(isSr?"Lokalni podaci nisu čitljivi. Izmene ostaju samo u memoriji; postojeća kopija neće biti prepisana.":"Local data is unreadable. Changes stay in memory; the existing copy will not be overwritten.");
       }
       setReady(true);
     }, 0);
     return () => window.clearTimeout(timeout);
-  }, []);
+  }, [isSr]);
 
   useEffect(() => {
     if (!ready) return;
-    try {
-      window.localStorage.setItem(workshopStorageKey, JSON.stringify(workshop));
-    } catch {
-      // Storage may be unavailable (private mode); the page keeps working in memory.
-    }
-  }, [workshop, ready]);
+    const serialized=JSON.stringify(workshop);
+    if(serialized===lastState.current||snapshot.current===undefined)return;
+    let notice="";
+    try{
+      if(window.localStorage.getItem(workshopStorageKey)!==snapshot.current){
+        notice=isSr?"Podaci su promenjeni na drugoj stranici. Osvežite pre čuvanja. Izmene nisu sačuvane.":"Data changed elsewhere. Reload before saving. Changes are not saved.";
+      }else{
+        window.localStorage.setItem(workshopStorageKey,serialized);
+        snapshot.current=serialized;lastState.current=serialized;
+      }
+    }catch{notice=isSr?"Čuvanje nije uspelo. Izmene su samo u memoriji.":"Saving failed. Changes are in memory only.";}
+    const timer=window.setTimeout(()=>setStorageNotice(notice),0);
+    return()=>window.clearTimeout(timer);
+  }, [workshop, ready, isSr]);
 
   const materialById = useMemo(() => Object.fromEntries(materials.map((material) => [material.id, material])), [materials]);
   const name = (id: string) => (isSr ? materialById[id]?.nameSr : materialById[id]?.nameEn) ?? id;
@@ -111,6 +127,7 @@ export function WorkshopBuilder({
   return (
     <div className="workshop-layout">
       <section className="workshop-panel" aria-label={isSr ? "Moja radionica" : "My workshop"}>
+        {storageNotice&&<p role="status" className="warn-text">{storageNotice}</p>}
         <h2>{isSr ? "Moja radionica" : "My workshop"}</h2>
         <p className="field-help">{isSr ? "Čuva se samo u ovom pregledaču. Finder i troškovnik koriste isti spisak." : "Stored only in this browser. The finder and budget use the same list."}</p>
 
@@ -146,8 +163,8 @@ export function WorkshopBuilder({
                   <strong>{name(item.materialId)}</strong>
                   <label className="qty-input">
                     <span className="sr-only">{isSr ? `Količina: ${name(item.materialId)}` : `Quantity: ${name(item.materialId)}`}</span>
-                    <input type="number" min={0} step="any" inputMode="decimal" value={item.quantity}
-                      onChange={(event) => updateItem(index, {quantity: Math.min(1e6,Math.max(0, Number(event.target.value) || 0))})} />
+                    <input type="number" min={0} step={item.unit==="SHEET"?1:"any"} inputMode="decimal" value={item.quantity}
+                      onChange={(event) => updateItem(index, {quantity: Math.min(1e6,Math.max(0, item.unit==="SHEET"?Math.floor(Number(event.target.value)||0):Number(event.target.value)||0))})} />
                     <span>{unitLabel(item.unit, locale)}</span>
                   </label>
                   <button type="button" className="icon-button" onClick={() => removeItem(index)} aria-label={isSr ? `Ukloni ${name(item.materialId)}` : `Remove ${name(item.materialId)}`}>×</button>
@@ -179,7 +196,7 @@ export function WorkshopBuilder({
             </label>
           ))}
         </fieldset>
-        <button type="button" className="finder-reset" onClick={() => setWorkshop(emptyWorkshop)} disabled={!workshop.items.length && !workshop.tools.length}>
+        <button type="button" className="finder-reset" onClick={() => {if(window.confirm(isSr?"Obrisati sadržaj radionice?":"Clear workshop contents?"))setWorkshop(emptyWorkshop);}} disabled={!workshop.items.length && !workshop.tools.length}>
           {isSr ? "Isprazni radionicu" : "Clear workshop"}
         </button>
       </section>

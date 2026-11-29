@@ -2,8 +2,7 @@ import type {CompiledPracticalModel} from "@/lib/practical/compiler";
 import type {AppLocale} from "@/i18n/routing";
 import {textPdf} from "@/lib/text-pdf";
 import {partSvg,partDxf} from "@/lib/practical/part-export";
-import {auditLayout} from "@/lib/layout-audit";
-import {auditCutParts} from "@/lib/practical/geometry-audit";
+import {cuttingDiagnostics} from "@/lib/practical/cutting-diagnostics";
 import {materialLibrary} from "@/data/material-library";
 import {inspectionFrequencyLabel} from "@/lib/practical/inspection";
 import type {PriceProfile} from "@/lib/catalog/budget";
@@ -14,7 +13,7 @@ export function safeCsv(rows:readonly (readonly (string|number)[])[]){
 }
 const escape=(s:unknown)=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const table=(head:string[],rows:(string|number)[][])=>"<table><thead><tr>"+head.map(v=>"<th>"+escape(v)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(row=>"<tr>"+row.map(v=>"<td>"+escape(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
-function cuttingBlocked(plan:CompiledPracticalModel){return plan.geometryIssues.length>0||plan.invariantViolations.length>0||auditCutParts(plan.cutParts).length>0||plan.nesting.some(g=>auditLayout(plan.cutParts.filter(p=>p.materialId===g.materialId&&p.thicknessMm===g.thicknessMm),g.sheets).length>0);}
+function cuttingBlocked(plan:CompiledPracticalModel){return cuttingDiagnostics(plan).length>0;}
 export function projectReport(plan:CompiledPracticalModel,locale:AppLocale){
  const sr=locale==="sr",e=plan.envelope,blocked=cuttingBlocked(plan);
  const title=plan.model.translations[locale].name;

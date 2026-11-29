@@ -3,13 +3,14 @@ import {useMemo,useState} from "react";
 import type {CompiledPracticalModel} from "@/lib/practical/compiler";
 import type {AppLocale} from "@/i18n/routing";
 import {optimizeSheets,optimizeLinear} from "@/lib/practical/stock-optimizer";
+import {cuttingDiagnostics} from "@/lib/practical/cutting-diagnostics";
 import {downloadCutCsv} from "./cut-order";
 export function StockOptimizer({compiled,locale}:{compiled:CompiledPracticalModel;locale:AppLocale}){
   const sr=locale==="sr";
   const [index,setIndex]=useState(0),[rotate,setRotate]=useState(false);
   const [w,setW]=useState(""),[h,setH]=useState(""),[kerf,setKerf]=useState(3),[trim,setTrim]=useState(10),[length,setLength]=useState(3000);
   const group=compiled.nesting[index];
-  const blocked=!!compiled.geometryIssues.length||!!compiled.invariantViolations.length;
+  const blocked=useMemo(()=>cuttingDiagnostics(compiled).length>0,[compiled]);
   const sheets=useMemo(()=>group&&!blocked?optimizeSheets(compiled.cutParts.filter(p=>p.materialId===group.materialId&&p.thicknessMm===group.thicknessMm),{sheetWidthMm:w?Number(w):group.stockWidthMm,sheetHeightMm:h?Number(h):group.stockHeightMm,kerfMm:kerf,marginMm:trim,allowRotation:rotate}):null,[group,compiled.cutParts,w,h,kerf,trim,rotate,blocked]);
   const bars=useMemo(()=>{
     const groups=new Map<string,typeof compiled.linearParts>();

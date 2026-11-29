@@ -161,6 +161,15 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Eleven isolated Node checks of copied registry validation and save logic with mocked storage passed (valid save, stale snapshot, retired record, invalid date, blank/oversize note, invalid type, full history, write failure, invalid registry, unknown record). Browser regression added for maintenance, due-date update and stale export/save; not executed against the repository. Local release gate remains blocked by DNS, missing pnpm and Node 22. Full integration, device and physical checks are pending.
 - No new runtime dependencies, APIs, subscriptions or paid CI.
 
+## Release-quality maintenance (2026-11-29)
+
+- No new product modules or model data changes. Budget estimates reject invalid batch sizes and budget amounts, bound imported price values/keys and no longer aggregate fractional full-sheet quantities across batches or credit unverified sheet formats. Inventory parser bounds identifiers, stock dimensions and tool lists.
+- Shared cutting diagnostics apply the existing independent layout and geometry checks consistently to individual supplier CSV/SVG/DXF, alternative layouts and the project package. No new geometry or fabrication validation claim.
+- Budget and workshop avoid automatic writeback on load; unreadable local data is preserved, stale snapshot writes rejected and persistence failures displayed. Destructive clearing and currency changes require confirmation. Snapshot checks are best-effort, not cross-tab transactions.
+- Sticky overflow restricted to actual desktop sidebars; other existing tool panels flow naturally, with larger controls and responsive table scrolling. Print avoids sticky clipped sidebars. This is targeted accessibility and responsive CSS maintenance, not WCAG certification or a completed mobile audit.
+- Added Vitest and Playwright regressions. An exact copy of revised budget.ts (Git blob 61763c6f9717765814b7034c6b39074c054e842f) passed 13 Node assertions with synthetic fixtures. Local repository gate could not run: git ls-remote failed DNS resolution, Node 22.16.0 is present, pnpm unavailable. Browser regression and full catalog gate are unexecuted.
+- No new package, runtime API, paid service or paid CI.
+
 ## Validation language
 
 Every model carries an explicit validation state:

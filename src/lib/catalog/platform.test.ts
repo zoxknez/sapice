@@ -6,7 +6,7 @@ import {evaluateSubstitute, layerResistance, substituteCandidates, thicknessForR
 import {beddingRecommendations, beddingVerdict} from "@/data/bedding";
 import {reuseState, placementResult} from "@/lib/field-checks";
 import {catalogEntries, catalogEntry} from "@/lib/catalog/entries";
-import {budgetEstimate, budgetFit, emptyPriceProfile} from "@/lib/catalog/budget";
+import {budgetEstimate, budgetFit, emptyPriceProfile, parsePriceProfile} from "@/lib/catalog/budget";
 import {emptyWorkshop, inventoryReport, parseWorkshop} from "@/lib/catalog/inventory";
 import {fitPartsOnOffcuts, packBatch, packCutParts} from "@/lib/nesting";
 import {upgradeChain, upgradeEdges} from "@/data/upgrades";
@@ -259,5 +259,34 @@ describe("retrofit", () => {
     const ids = retrofitPlan({...base, season: "SUMMER"}).priorities.map((item) => item.id);
     expect(ids).not.toContain("insulate");
     expect(ids).toContain("summer");
+  });
+});
+
+
+describe("release quality: budget numeric and inventory regression",()=>{
+  const entry=catalogEntry("tote-with-straw")!;
+  const line={materialId:"osb3",labelSr:"OSB",labelEn:"OSB",quantity:2,unit:"SHEET" as const,priceKey:"osb3:12:SHEET",stock:{widthMm:2500,heightMm:1250,thicknessMm:12}};
+  const model={...entry,requiredMaterials:[line]};
+  const profile={version:1 as const,currency:"RSD" as const,prices:{"osb3:12:SHEET":100}};
+  const item={materialId:"osb3",unit:"SHEET" as const,quantity:0.6,thicknessMm:12,stockWidthMm:1250,stockHeightMm:2500,offcuts:[]};
+  it("does not pool fractional sheets from separate batches",()=>{
+    const workshop={...emptyWorkshop,items:[item,item]};
+    expect(budgetEstimate(model,profile,workshop).requiredPurchaseCost).toBe(200);
+    expect(inventoryReport(model,workshop).lines[0].ownedQuantity).toBe(0);
+  });
+  it("does not credit a generic sheet without required stock dimensions",()=>{
+    const unverified={...model,requiredMaterials:[{...line,stock:undefined}]};
+    expect(budgetEstimate(unverified,profile,{...emptyWorkshop,items:[{...item,quantity:2}]}).lines[0].owned).toBe(0);
+  });
+  it("keeps unknown values distinct from explicitly zero prices",()=>{
+    expect(budgetFit(budgetEstimate(model,emptyPriceProfile,emptyWorkshop),1000)).toBe("UNKNOWN");
+    expect(budgetEstimate(model,{...profile,prices:{"osb3:12:SHEET":0}},emptyWorkshop).complete).toBe(true);
+    expect(budgetEstimate(model,profile,emptyWorkshop,0).complete).toBe(false);
+    expect(budgetEstimate(model,profile,emptyWorkshop,Infinity).complete).toBe(false);
+    expect(budgetFit(budgetEstimate(model,profile,emptyWorkshop),NaN)).toBe("UNKNOWN");
+  });
+  it("bounds imported price keys and values",()=>{
+    expect(parsePriceProfile({version:1,currency:"RSD",prices:{good:12,bad:-1,huge:1e10,infinite:Infinity,"bad key":3,constructor:3}}).prices).toEqual({good:12});
+    expect(parsePriceProfile({version:1,prices:[2]})).toEqual(emptyPriceProfile);
   });
 });

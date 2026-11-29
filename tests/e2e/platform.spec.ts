@@ -140,3 +140,33 @@ test("service worker pre-caches the emergency route in both languages", async ({
   expect(source).toContain("/sr/hitno");
   expect(source).toContain("/en/emergency");
 });
+
+
+test("unreadable local workshop is preserved rather than reset on page load",async({page})=>{
+  await page.goto("/sr/napravi-od-onoga-sto-imas");
+  await page.evaluate(()=>localStorage.setItem("sapice:workshop:v1","{invalid"));
+  await page.reload();
+  await expect(page.getByText(/Lokalni podaci nisu čitljivi/)).toBeVisible();
+  await page.getByRole("button",{name:"Imam dve plastične kutije i slamu"}).click();
+  await expect(page.locator(".inventory-result").first()).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem("sapice:workshop:v1"))).toBe("{invalid");
+});
+
+test("unreadable active prices are preserved",async({page})=>{
+  await page.goto("/sr/budzet");
+  await page.evaluate(()=>localStorage.setItem("sapice:prices:v1","{invalid"));
+  await page.reload();
+  await expect(page.getByText(/Lokalni podaci nisu čitljivi/)).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem("sapice:prices:v1"))).toBe("{invalid");
+});
+
+test("budget sidebar alone is sticky and nested sections are not scrolling panes",async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.goto("/sr/budzet");
+  const sidebar=page.locator(".budget-layout > .budget-panel");
+  await expect(sidebar).toHaveCSS("position","sticky");
+  await expect(sidebar.locator(".budget-panel").first()).toHaveCSS("position","static");
+  await page.setViewportSize({width:390,height:844});
+  await expect(sidebar).toHaveCSS("position","static");
+  await expect(sidebar).toHaveCSS("overflow","visible");
+});
