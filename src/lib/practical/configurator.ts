@@ -1,5 +1,5 @@
 import {practicalModelSchema, type PracticalModel} from "@/lib/practical/domain";
-import {compilePracticalModel, type CompiledPracticalModel} from "@/lib/practical/compiler";
+import {compileFamily, compilePracticalModel, type CompiledPracticalModel} from "@/lib/practical/compiler";
 import {deterministicFingerprint} from "@/lib/fingerprint";
 import {auditCutParts} from "@/lib/practical/geometry-audit";
 
@@ -13,7 +13,7 @@ export function eligibleTemplate(model: PracticalModel): boolean {
     model.designClass !== "REUSE" && !!p.insulation && !!p.lining && !!p.roofCoveringId;
 }
 export function variantBounds(base: number) {
-  return {min: Math.ceil(base*0.9), max: Math.floor(base*1.1)};
+  return {min: base, max: Math.floor(base*1.1)};
 }
 export function compileTemplateVariant(base: PracticalModel, input: VariantInput): VariantResult {
   if (!eligibleTemplate(base) || base.params.family !== "PANEL_BOX") return {ok:false,errors:["TEMPLATE_NOT_SUPPORTED"]};
@@ -30,6 +30,9 @@ export function compileTemplateVariant(base: PracticalModel, input: VariantInput
   try {
     const plan = compilePracticalModel(draft.data);
     const errors = [...plan.invariantViolations,...auditCutParts(plan.cutParts).map((x)=>x.code+":"+x.partId)];
+    // Inspect unsegmented geometry too: sheet segmentation replaces opening outlines with blanks.
+    const raw = compileFamily(draft.data);
+    errors.push(...auditCutParts(raw.cutParts).map((x)=>x.code+":"+x.partId));
     const reference = compilePracticalModel(base);
     const inside = plan.envelope.interior, original = reference.envelope.interior;
     if (!inside || !original || inside.widthMm < original.widthMm || inside.depthMm < original.depthMm || input.rearHeightMm < p.outer.rearHeightMm) errors.push("CLEAR_SPACE_REDUCED");
