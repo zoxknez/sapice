@@ -17,7 +17,7 @@ export function parseCoreBackup(value:unknown):CoreBackup|null{
  if(raw.version!==1||Object.keys(raw).some(k=>!["version","workshop","prices","projects","rescue","registry"].includes(k)))return null;
  const result:CoreBackup={version:1};
  if("workshop" in raw){const checked=workshopSchema.safeParse(raw.workshop);if(!checked.success)return null;const parsed=parseWorkshop(checked.data);if(parsed.tools.length!==checked.data.tools.length||parsed.items.length!==checked.data.items.length)return null;result.workshop=parsed;}
- if("prices" in raw){const checked=priceSchema.safeParse(raw.prices);if(!checked.success)return null;const parsed=parsePriceProfile(checked.data);if(Object.keys(parsed.prices).length!==Object.keys(checked.data.prices).length)return null;result.prices=parsed;}
+ if("prices" in raw){const source=(raw.prices as {prices?:unknown}|null)?.prices;if(!source||typeof source!=="object"||Array.isArray(source)||Object.keys(source).some(k=>["__proto__","constructor","prototype"].includes(k)))return null;const checked=priceSchema.safeParse(raw.prices);if(!checked.success)return null;const parsed=parsePriceProfile(checked.data);if(Object.keys(parsed.prices).length!==Object.keys(source).length)return null;result.prices=parsed;}
  if("projects" in raw){const checked=parseProjects({version:1,projects:raw.projects});if(!checked)return null;result.projects=checked;}
  if("rescue" in raw){const checked=parseRescueAction(raw.rescue);if(!checked)return null;result.rescue=checked;}
  if("registry" in raw){const checked=parseRegistry(raw.registry);if(!checked)return null;result.registry=checked;}
