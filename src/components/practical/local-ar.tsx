@@ -20,6 +20,14 @@ export function LocalAR({pieces,locale}:{pieces:AssemblyPiece[];locale:AppLocale
     let group:THREE.Group|undefined;
     let reticle:THREE.Mesh|undefined;
     const parent=host.current;
+    let starting=false;
+    const release=()=>{
+      renderer?.setAnimationLoop(null);
+      hitSource?.cancel();hitSource=undefined;
+      if(group){disposeGroup(group);group=undefined;}
+      if(reticle){reticle.geometry.dispose();(reticle.material as THREE.Material).dispose();reticle=undefined;}
+      if(renderer){renderer.domElement.remove();renderer.dispose();renderer=undefined;}
+    };
     const xr=navigator.xr;
     if(!xr||!parent){
       const timer=window.setTimeout(()=>setStatus(sr?"WebXR nije dostupan na ovom uređaju.":"WebXR is unavailable on this device."),0);
@@ -27,7 +35,8 @@ export function LocalAR({pieces,locale}:{pieces:AssemblyPiece[];locale:AppLocale
     }
     xr.isSessionSupported("immersive-ar").then(value=>{if(!canceled){setSupported(value);if(!value)setStatus(sr?"Uređaj ne podržava WebXR AR.":"Device does not support WebXR AR.");}}).catch(()=>{if(!canceled)setStatus(sr?"AR provera nije uspela.":"AR capability check failed.");});
     async function start(){
-      if(canceled||session||!xr||!parent)return;
+      if(canceled||session||starting||!xr||!parent)return;
+      starting=true;
       try{
         session=await xr.requestSession("immersive-ar",{requiredFeatures:["hit-test","local"]});
         if(canceled){await session.end();return;}
@@ -47,7 +56,7 @@ export function LocalAR({pieces,locale}:{pieces:AssemblyPiece[];locale:AppLocale
           // Preserve world-up and 1:1 scale, even if the hit plane is tilted.
           group.visible=true;
         });
-        session.addEventListener("end",()=>{renderer?.setAnimationLoop(null);hitSource?.cancel();session=undefined;if(!canceled)setStatus(sr?"AR sesija završena.":"AR session ended.");});
+        session.addEventListener("end",()=>{release();session=undefined;if(!canceled)setStatus(sr?"AR sesija završena.":"AR session ended.");});
         await renderer.xr.setSession(session);
         const viewer=await session.requestReferenceSpace("viewer");
         if(!session.requestHitTestSource)throw Error("hit test unavailable");
@@ -64,18 +73,15 @@ export function LocalAR({pieces,locale}:{pieces:AssemblyPiece[];locale:AppLocale
         setStatus(sr?"Usmerite kameru ka ravnoj podlozi, zatim dodirnite ekran za postavljanje.":"Point at a level surface, then tap to place.");
       }catch{
         try{await session?.end();}catch{/* already ended */}
+        release();
         if(!canceled)setStatus(sr?"AR sesija nije dostupna ili dozvola nije odobrena.":"AR session unavailable or permission denied.");
-      }
+      }finally{starting=false;}
     }
     startRef.current=start;
     return()=>{
       canceled=true;startRef.current=null;
-      renderer?.setAnimationLoop(null);
-      hitSource?.cancel();
       if(session)void session.end().catch(()=>{});
-      if(group)disposeGroup(group);
-      if(reticle){reticle.geometry.dispose();(reticle.material as THREE.Material).dispose();}
-      if(renderer){renderer.domElement.remove();renderer.dispose();}
+      release();
     };
   },[pieces,sr]);
   return <div className="budget-panel">
