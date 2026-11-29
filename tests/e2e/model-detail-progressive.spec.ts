@@ -54,7 +54,13 @@ test("3D viewer controls stay clear of each other on narrow screens", async ({pa
   expect(modeToolbar).not.toBeNull();
   expect(rotationControls).not.toBeNull();
   expect(siteHeader).not.toBeNull();
-  expect(caption!.x + caption!.width).toBeLessThanOrEqual(cameraAngle!.x);
+  const scene=await page.locator(".viewer-scene").boundingBox();
+  expect(scene).not.toBeNull();
+  expect(modeToolbar!.y).toBeGreaterThanOrEqual(scene!.y+scene!.height-1);
+  expect(cameraAngle!.y).toBeGreaterThanOrEqual(modeToolbar!.y+modeToolbar!.height-1);
+  expect(rotationControls!.y).toBeGreaterThanOrEqual(cameraAngle!.y+cameraAngle!.height-1);
+  expect(caption!.y).toBeGreaterThanOrEqual(rotationControls!.y+rotationControls!.height-1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
   const overlaps = (first: NonNullable<typeof modeToolbar>, second: NonNullable<typeof cameraAngle>) =>
     first.x < second.x + second.width && first.x + first.width > second.x &&
     first.y < second.y + second.height && first.y + first.height > second.y;
