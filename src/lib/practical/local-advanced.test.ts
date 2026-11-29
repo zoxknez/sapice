@@ -1,10 +1,11 @@
+import {Mesh} from "three";
 import {describe,expect,it} from "vitest";
 import {twoNodeScenario,type ThermalNodeInputs} from "@/lib/practical/two-node-thermal";
 import {planOffcutGroup,type StockGroup} from "@/lib/catalog/offcut-planner";
 import {compilePracticalModel} from "@/lib/practical/compiler";
 import {practicalModels} from "@/data/practical-models";
 import {panelAssembly} from "@/lib/practical/panel-assembly";
-import {assemblyGroup,completeView,disposeGroup} from "@/lib/practical/assembly-scene";
+import {assemblyGroup,completeView,disposeGroup,updateAssemblyView} from "@/lib/practical/assembly-scene";
 
 describe("two-node thermal scenarios",()=>{
   const base:ThermalNodeInputs={airInitialC:10,massInitialC:10,airCapacityJk:1500,massCapacityJk:50000,airOutsideWk:4,airMassWk:8,massOutsideWk:2};
@@ -53,7 +54,7 @@ describe("offcut planning",()=>{
 
 describe("layered assembly",()=>{
   it("uses compiler parts with unique instance names and finite metric transforms",()=>{
-    const candidates=practicalModels.map(compilePracticalModel).map(plan=>({plan,pieces:panelAssembly(plan)})).filter(item=>item.pieces!==null);
+    const candidates=practicalModels.map(model=>compilePracticalModel(model)).map(plan=>({plan,pieces:panelAssembly(plan)})).filter(item=>item.pieces!==null);
     expect(candidates.length).toBeGreaterThan(0);
     for(const {plan,pieces} of candidates){
       if(!pieces)continue;
@@ -64,4 +65,28 @@ describe("layered assembly",()=>{
       disposeGroup(scene);
     }
   });
+});
+
+describe("reused assembly preview geometry",()=>{
+ it("preserves mesh identities and resets transforms without changing export groups",()=>{
+  const pieces=practicalModels.map(model=>compilePracticalModel(model)).map(panelAssembly).find(p=>p&&p.length>1);
+  if(!pieces)throw Error("Missing panel assembly");
+  const group=assemblyGroup(pieces,completeView);
+  try{
+   const original=group.children.map(child=>({mesh:child,geometry:(child as Mesh).geometry,position:child.position.toArray()}));
+   const selected=pieces[0].id;
+   updateAssemblyView(group,pieces,{...completeView,exploded:.1},new Set([selected]));
+   expect(group.children.filter(child=>child.visible).map(child=>child.name)).toEqual([selected]);
+   updateAssemblyView(group,pieces,completeView,new Set(pieces.map(p=>p.id)));
+   for(const [i,child] of group.children.entries()){
+    expect(child).toBe(original[i].mesh);
+    expect((child as Mesh).geometry).toBe(original[i].geometry);
+    expect(child.visible).toBe(true);
+    expect(child.position.toArray()).toEqual(original[i].position);
+   }
+   const fresh=assemblyGroup(pieces,completeView);
+   try{expect(fresh.children.map(child=>child.position.toArray())).toEqual(original.map(x=>x.position));}
+   finally{disposeGroup(fresh);}
+  }finally{disposeGroup(group);}
+ });
 });

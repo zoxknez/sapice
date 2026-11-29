@@ -29,27 +29,50 @@ export function partColor(part:PracticalCutPart){
 }
 export type ViewOptions={roof:boolean;insulation:boolean;lining:boolean;exploded:number};
 export const completeView:ViewOptions={roof:true,insulation:true,lining:true,exploded:0};
+function positionPiece(mesh:THREE.Object3D,piece:AssemblyPiece,options:ViewOptions){
+  mesh.position.set(...piece.position);mesh.rotation.set(...piece.rotation);
+  const delta=options.exploded;
+  if(delta<=0)return;
+  const id=piece.id;
+  if(piece.roof)mesh.position.y+=delta*(piece.layer==="shell"?3:piece.layer==="insulation"?2:1);
+  else if(id.endsWith("-left"))mesh.position.x-=delta;
+  else if(id.endsWith("-right"))mesh.position.x+=delta;
+  else if(id.endsWith("-front"))mesh.position.z+=delta;
+  else if(id.endsWith("-rear"))mesh.position.z-=delta;
+  else if(id.endsWith("-floor"))mesh.position.y-=delta;
+}
+function visiblePiece(piece:AssemblyPiece,options:ViewOptions){
+  return !(piece.roof&&!options.roof||piece.layer==="insulation"&&!options.insulation||piece.layer==="lining"&&!options.lining);
+}
+/** Update an existing complete preview group without rebuilding mesh geometry.
+ * Exporters still construct independent groups; hidden preview meshes never enter exports.
+ */
+export function updateAssemblyView(group:THREE.Group,pieces:AssemblyPiece[],options:ViewOptions,visibleIds:ReadonlySet<string>){
+  const byId=new Map(pieces.map(p=>[p.id,p]));
+  for(const mesh of group.children){
+    const piece=byId.get(mesh.name);
+    mesh.visible=!!piece&&visibleIds.has(mesh.name)&&visiblePiece(piece,options);
+    if(piece)positionPiece(mesh,piece,options);
+  }
+}
 export function assemblyGroup(pieces:AssemblyPiece[],options:ViewOptions){
   const group=new THREE.Group();
-  for(const piece of pieces){
-    if((piece.roof&&!options.roof)||(piece.layer==="insulation"&&!options.insulation)||(piece.layer==="lining"&&!options.lining))continue;
-    const mesh=new THREE.Mesh(partGeometry(piece.part),new THREE.MeshStandardMaterial({color:partColor(piece.part),roughness:0.85}));
-    mesh.name=piece.id;
-    mesh.position.set(...piece.position);mesh.rotation.set(...piece.rotation);
-    if(options.exploded>0){
-      const delta=options.exploded;
-      const id=piece.id;
-      if(piece.roof)mesh.position.y+=delta*(piece.layer==="shell"?3:piece.layer==="insulation"?2:1);
-      else if(id.endsWith("-left"))mesh.position.x-=delta;
-      else if(id.endsWith("-right"))mesh.position.x+=delta;
-      else if(id.endsWith("-front"))mesh.position.z+=delta;
-      else if(id.endsWith("-rear"))mesh.position.z-=delta;
-      else if(id.endsWith("-floor"))mesh.position.y-=delta;
+  try{
+    for(const piece of pieces){
+      if(!visiblePiece(piece,options))continue;
+      const geometry=partGeometry(piece.part);
+      let material:THREE.MeshStandardMaterial|undefined;
+      try{
+        material=new THREE.MeshStandardMaterial({color:partColor(piece.part),roughness:0.85});
+        const mesh=new THREE.Mesh(geometry,material);
+        mesh.name=piece.id;
+        positionPiece(mesh,piece,options);
+        mesh.userData={partId:piece.part.id,materialId:piece.part.materialId,layer:piece.layer,dimensionsMm:[piece.part.widthMm,piece.part.heightMm,piece.part.thicknessMm]};
+        group.add(mesh);
+      }catch(error){geometry.dispose();material?.dispose();throw error;}
     }
-    mesh.userData={partId:piece.part.id,materialId:piece.part.materialId,layer:piece.layer,dimensionsMm:[piece.part.widthMm,piece.part.heightMm,piece.part.thicknessMm]};
-    group.add(mesh);
-  }
-  return group;
+    return group;
+  }catch(error){disposeGroup(group);throw error;}
 }
 export function disposeGroup(group:THREE.Object3D){
   group.traverse(obj=>{if(obj instanceof THREE.Mesh){obj.geometry.dispose();const materials=Array.isArray(obj.material)?obj.material:[obj.material];materials.forEach(m=>m.dispose());}});

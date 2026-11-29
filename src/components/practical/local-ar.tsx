@@ -11,6 +11,7 @@ export function LocalAR({pieces,locale}:{pieces:AssemblyPiece[];locale:AppLocale
   const host=useRef<HTMLDivElement>(null);
   const [status,setStatus]=useState("");
   const [supported,setSupported]=useState(false);
+  const [busy,setBusy]=useState(false);
   const startRef=useRef<(()=>Promise<void>)|null>(null);
   useEffect(()=>{
     let canceled=false;
@@ -23,11 +24,21 @@ export function LocalAR({pieces,locale}:{pieces:AssemblyPiece[];locale:AppLocale
     let starting=false;
     const release=()=>{
       renderer?.setAnimationLoop(null);
-      hitSource?.cancel();hitSource=undefined;
+      try{hitSource?.cancel();}catch{/* session may already be ended */}hitSource=undefined;
       if(group){disposeGroup(group);group=undefined;}
       if(reticle){reticle.geometry.dispose();(reticle.material as THREE.Material).dispose();reticle=undefined;}
       if(renderer){renderer.domElement.remove();renderer.dispose();renderer=undefined;}
     };
+    function finish(active:XRSession){
+      if(session!==active)return;
+      session=undefined;
+      release();
+      if(!canceled)setBusy(false);
+    }
+    async function stop(active:XRSession){
+      try{await active.end();}catch{/* already ended */}
+      finally{finish(active);}
+    }
     const xr=navigator.xr;
     if(!xr||!parent){
       const timer=window.setTimeout(()=>setStatus(sr?"WebXR nije dostupan na ovom uređaju.":"WebXR is unavailable on this device."),0);
@@ -36,10 +47,20 @@ export function LocalAR({pieces,locale}:{pieces:AssemblyPiece[];locale:AppLocale
     xr.isSessionSupported("immersive-ar").then(value=>{if(!canceled){setSupported(value);if(!value)setStatus(sr?"Uređaj ne podržava WebXR AR.":"Device does not support WebXR AR.");}}).catch(()=>{if(!canceled)setStatus(sr?"AR provera nije uspela.":"AR capability check failed.");});
     async function start(){
       if(canceled||session||starting||!xr||!parent)return;
-      starting=true;
+      starting=true;setBusy(true);setStatus("");
+      let active:XRSession|undefined;
       try{
-        session=await xr.requestSession("immersive-ar",{requiredFeatures:["hit-test","local"]});
-        if(canceled){await session.end();return;}
+        active=await xr.requestSession("immersive-ar",{requiredFeatures:["hit-test","local"]});
+        session=active;
+        if(canceled){await stop(active);return;}
+        const current=active;
+        let ended=false;
+        const isCurrent=()=>!canceled&&!ended&&session===current;
+        current.addEventListener("end",()=>{
+          ended=true;
+          // Let the renderer process its own session-end handlers first.
+          queueMicrotask(()=>{if(session===current){finish(current);if(!canceled)setStatus(sr?"AR sesija završena.":"AR session ended.");}});
+        },{once:true});
         const scene=new THREE.Scene();
         const camera=new THREE.PerspectiveCamera(65,1,0.01,20);
         renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
@@ -50,19 +71,23 @@ export function LocalAR({pieces,locale}:{pieces:AssemblyPiece[];locale:AppLocale
         group.visible=false;scene.add(group);
         reticle=new THREE.Mesh(new THREE.RingGeometry(.07,.09,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x15aa66,side:THREE.DoubleSide}));
         reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
-        session.addEventListener("select",()=>{
-          if(!reticle?.visible||!group)return;
+        current.addEventListener("select",()=>{
+          if(!isCurrent()||!reticle?.visible||!group)return;
           group.position.setFromMatrixPosition(reticle.matrix);
           // Preserve world-up and 1:1 scale, even if the hit plane is tilted.
           group.visible=true;
         });
-        session.addEventListener("end",()=>{release();session=undefined;if(!canceled)setStatus(sr?"AR sesija završena.":"AR session ended.");});
-        await renderer.xr.setSession(session);
-        const viewer=await session.requestReferenceSpace("viewer");
-        if(!session.requestHitTestSource)throw Error("hit test unavailable");
-        hitSource=await session.requestHitTestSource({space:viewer});
+        await renderer.xr.setSession(current);
+        if(!isCurrent()||!renderer)return;
+        const viewer=await current.requestReferenceSpace("viewer");
+        if(!isCurrent()||!renderer)return;
+        if(!current.requestHitTestSource)throw Error("hit test unavailable");
+        const source=await current.requestHitTestSource({space:viewer});
+        if(!isCurrent()||!renderer){try{source?.cancel();}catch{/* session ended */}return;}
+        if(!source)throw Error("hit test source unavailable");
+        hitSource=source;
         renderer.setAnimationLoop((_time,frame)=>{
-          if(!renderer||!reticle||!frame||!hitSource)return;
+          if(!isCurrent()||!renderer||!reticle||!frame||!hitSource)return;
           const ref=renderer.xr.getReferenceSpace();
           const hit=frame.getHitTestResults(hitSource)[0];
           const pose=ref&&hit?hit.getPose(ref):null;
@@ -72,21 +97,20 @@ export function LocalAR({pieces,locale}:{pieces:AssemblyPiece[];locale:AppLocale
         });
         setStatus(sr?"Usmerite kameru ka ravnoj podlozi, zatim dodirnite ekran za postavljanje.":"Point at a level surface, then tap to place.");
       }catch{
-        try{await session?.end();}catch{/* already ended */}
-        release();
-        if(!canceled)setStatus(sr?"AR sesija nije dostupna ili dozvola nije odobrena.":"AR session unavailable or permission denied.");
+        if(active)await stop(active);else release();
+        if(!canceled){setBusy(false);setStatus(sr?"AR sesija nije dostupna ili dozvola nije odobrena.":"AR session unavailable or permission denied.");}
       }finally{starting=false;}
     }
     startRef.current=start;
     return()=>{
       canceled=true;startRef.current=null;
-      if(session)void session.end().catch(()=>{});
-      release();
+      if(session)void stop(session);
+      else release();
     };
   },[pieces,sr]);
   return <div className="budget-panel">
     <p>{sr?"Lokalni WebXR prikaz u metrima, na podržanim uređajima. Kamera se aktivira tek na zahtev. Procena ravni zavisi od uređaja; nije alat za merenje prostora.":"Local WebXR placement in metres on supported devices. Camera starts only on request. Plane tracking depends on the device; not a measuring instrument."}</p>
-    <button type="button" disabled={!supported} onClick={()=>void startRef.current?.()}>{sr?"Pokreni AR sesiju":"Start AR session"}</button>
+    <button type="button" disabled={!supported||busy} onClick={()=>void startRef.current?.()}>{sr?"Pokreni AR sesiju":"Start AR session"}</button>
     <p role="status">{status}</p><div ref={host}/>
   </div>;
 }
