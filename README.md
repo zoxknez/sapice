@@ -135,6 +135,14 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Added Vitest regressions for transport, PDF and archive identity and Playwright scenarios for transport form and standalone archive. Isolated copies of cargo and PDF modules passed strict TypeScript compilation and 16 Node assertions; sample PDF independently read and rendered with Poppler. Complete repository test gate, browser/IndexedDB E2E and real-device offline behavior are not yet executed.
 - No additional runtime API, paid service, npm dependency, account, database server or paid CI retry.
 
+## Individual shelter registry and CAD sections (2026-11-29)
+
+- Rescue page: local register of up to 250 individual built shelters, each with UUID v4, original model slug and fingerprint, name, optional private site label, lifecycle state, inspection due date and up to 100 maintenance notes per shelter. Registry JSON is validated and limited to 2 MB; explicit replacement import and separate backup. Records do not synchronize with batch action counts or prove physical validation.
+- Restricted QR Model 2 version 3-L, byte mode, fixed mask 0, with four-module quiet zone and SVG export. Encodes only an opaque SAPICE-prefixed UUID, not a URL, location or personal data. Paste the decoded string into the local registry search. No in-app camera reader, external QR service or general-purpose encoder. Isolated copy of encoder matched an independent Python qrcode implementation at all 841 modules for three different IDs; physical label durability and scanner performance not verified.
+- Layered 3D visualization: interactive X/Y/Z clipping planes, millimetre position and reverse visible side. GPU material clipping, no geometry reconstruction for each slider movement. No capped solid sections, exports remain full model. Existing visualized layers only; framing, joints and hardware are still omitted.
+- AABB overlap candidates refined using oriented bounding boxes (OBB) with nominal 1 mm tolerance. Counts are diagnostic bounding-volume candidates, not exact intersections of solids, watertightness or fabrication verification. Rotated roof/panel boxes and openings can still yield false positives; small overlaps may be omitted by tolerance.
+- Added regression tests for QR reference matrix, local registry identity/date validation and OBB subset/finite bounds. Full repository release gate and browser/device checks remain unexecuted in this environment. No new runtime API, service, dependencies, server database or paid CI.
+
 ## Validation language
 
 Every model carries an explicit validation state:

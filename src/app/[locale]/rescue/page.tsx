@@ -4,6 +4,7 @@ import type {AppLocale} from "@/i18n/routing";
 import {Link} from "@/i18n/navigation";
 import {localizedMetadata} from "@/lib/seo";
 import {catalogEntries, materialOptions, sheetPartNamesBySlug, batchSheetPartsBySlug} from "@/lib/catalog/page-data";
+import {ShelterRegistryBoard} from "@/components/shelter-registry";
 import {CargoPlanner} from "@/components/cargo-planner";
 import {RescueActionBoard} from "@/components/rescue-action";
 import {RescuePlanner} from "@/components/rescue-planner";
@@ -44,6 +45,7 @@ export default async function RescuePage({params}: {params: Promise<{locale: App
         <RescuePlanner locale={locale} entries={entries} partsBySlug={batchSheetPartsBySlug()} partNamesBySlug={sheetPartNamesBySlug()} materials={materialOptions()} />
         <CargoPlanner locale={locale}/>
         <RescueActionBoard entries={entries.filter(e=>e.structureType==="SLEEPING_SHELTER"&&!e.emergencyOnly)} locale={locale}/>
+        <ShelterRegistryBoard entries={entries.filter(e=>e.structureType==="SLEEPING_SHELTER"&&!e.emergencyOnly)} locale={locale}/>
       </div>
     </section>
   );
