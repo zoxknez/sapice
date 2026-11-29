@@ -1,4 +1,5 @@
 import {getLibraryMaterial, materialLibrary, type LibraryMaterial} from "@/data/material-library";
+import {auditCutParts} from "@/lib/practical/geometry-audit";
 import {deterministicFingerprint} from "@/lib/fingerprint";
 import {packCutParts, type NestablePart, type PackedSheet} from "@/lib/nesting";
 import type {CalculationCoverage} from "@/lib/catalog/taxonomy";
@@ -1086,6 +1087,7 @@ export function compilePracticalModel(model: PracticalModel) {
     steps,
     inspection,
     derivedCoverage,
+    geometryIssues: auditCutParts(family.cutParts),
     invariantViolations: [...family.invariants, ...segmented.violations]
   };
 }
