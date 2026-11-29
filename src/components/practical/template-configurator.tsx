@@ -31,7 +31,7 @@ function VariantEditor({model,locale}:{model:PracticalModel;locale:AppLocale}) {
         <input type="number" min={bounds.min} max={bounds.max} step={1} value={input[key] || ""} onChange={e=>setInput(prev=>({...prev,[key]:Number(e.target.value)}))}/>
       </label>;})}
       <button type="button" onClick={()=>setInput({...outer})}>{sr?"Vrati mere šablona":"Reset template dimensions"}</button>
-      <p className="field-help">{sr?"Mere mogu da rastu najviše 10%; smanjivanje, promena slojeva, komora, otvora ili smanjenje pada krova nisu dozvoljeni. Granice su softversko ograničenje, ne konstruktivni standard.":"Dimensions can increase up to 10%; shrinking, changing layers, chambers, openings or reducing the roof fall is not allowed. Bounds are a software constraint, not a structural standard."}</p>
+      <p className="field-help">{sr?"Mere mogu da rastu najviše 10%; smanjivanje, promena slojeva, komora, otvora ili smanjenje nagiba krova nisu dozvoljeni. Granice su softversko ograničenje, ne konstruktivni standard.":"Dimensions can increase up to 10%; shrinking, changing layers, chambers, openings or reducing the roof slope is not allowed. Bounds are a software constraint, not a structural standard."}</p>
     </section>
     <section aria-live="polite">
       {!result.ok ? <div role="status"><h3>{sr?"Varijanta nije prošla proveru":"Variant did not pass screening"}</h3><ul>{result.errors.map((error,i)=><li key={i}>{error}</li>)}</ul></div> : <>
