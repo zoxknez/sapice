@@ -107,6 +107,8 @@ export function packCutParts(
     sheetHeightMm?: number;
     kerfMm?: number;
     marginMm?: number;
+    allowRotation?: boolean;
+    order?: "LONGEST" | "AREA" | "PERIMETER" | "WIDTH" | "HEIGHT";
   } = {}
 ): PackedSheet[] {
   const sheetWidthMm = options.sheetWidthMm ?? 2500;
@@ -121,7 +123,10 @@ export function packCutParts(
         instanceId: `${part.id}-${copyIndex + 1}`
       }))
     )
-    .sort((a, b) => Math.max(b.widthMm, b.heightMm) - Math.max(a.widthMm, a.heightMm));
+    .sort((a,b)=>{
+      const score=(p:NestablePart)=>options.order==="AREA"?p.widthMm*p.heightMm:options.order==="PERIMETER"?p.widthMm+p.heightMm:options.order==="WIDTH"?p.widthMm:options.order==="HEIGHT"?p.heightMm:Math.max(p.widthMm,p.heightMm);
+      return score(b)-score(a);
+    });
 
   const sheets: Array<{parts: PackedPart[]; free: FreeRect[]}> = [];
 
@@ -135,7 +140,7 @@ export function packCutParts(
         sheet.free,
         requestedWidth,
         requestedHeight,
-        true
+        options.allowRotation !== false
       );
       if (!placement) continue;
 
@@ -157,7 +162,7 @@ export function packCutParts(
         [{x: marginMm, y: marginMm, width: usableWidth, height: usableHeight}],
         requestedWidth,
         requestedHeight,
-        true
+        options.allowRotation !== false
       );
 
       if (!placement) {
