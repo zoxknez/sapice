@@ -6,6 +6,8 @@
 export function safeCsv(rows:readonly (readonly (string|number)[])[]){
  return "\uFEFF"+rows.map(row=>row.map(value=>{
   const text=typeof value==="number"?(Number.isFinite(value)?String(value):"UNKNOWN"):value;
+  // Intentionally detect spreadsheet formula prefixes after control characters.
+  // eslint-disable-next-line no-control-regex
   const neutral=typeof value==="string"&&(/^[\s\u0000-\u001f\u007f\u200b\ufeff]*[=+\-@＝＋－＠]/u.test(text)||/^[\t\r\n]/.test(text))?"'"+text:text;
   return '"'+neutral.replace(/"/g,'""')+'"';
  }).join(";")).join("\r\n");
