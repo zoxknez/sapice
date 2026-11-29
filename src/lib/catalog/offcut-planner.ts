@@ -19,7 +19,7 @@ export function planOffcutGroup(group:StockGroup,offcuts:readonly TypedOffcut[],
     const fit=fitPartsOnOffcuts(group.parts,stock,{kerfMm});
     const remaining=new Set(fit.unplacedPartIds);
     const parts=group.parts.flatMap(p=>Array.from({length:p.quantity},(_,i)=>({...p,id:p.id+"-"+(i+1),quantity:1}))).filter(p=>remaining.has(p.id));
-    const sheets=packCutParts(parts,options);
+    const sheets=packCutParts(parts,options).map(sheet=>({...sheet,parts:sheet.parts.map(part=>({...part,partId:part.partId.slice(0,-2)}))}));
     // Keep true stock coordinates; original stock IDs are never duplicated in a group.
     const translated={...fit,placements:fit.placements.map(p=>({...p,part:{...p.part,x:p.part.x+marginMm,y:p.part.y+marginMm}}))};
     if(sheets.length>baseline.length)return {fit:{placements:[],unplacedPartIds:group.parts.flatMap(p=>Array.from({length:p.quantity},(_,i)=>p.id+"-"+(i+1))),allPlaced:false},sheets:baseline,baselineSheets:baseline.length,usedOffcuts:0};
