@@ -78,7 +78,7 @@ export function RescuePlanner({
       let singleSheets = 0;
       let error: string | null = null;
       try {
-        sheets = packBatch(list, units, {sheetWidthMm: dims.widthMm, sheetHeightMm: dims.heightMm, kerfMm: 3, marginMm: 10});
+        sheets = packBatch(list, units, {sheetWidthMm: dims.widthMm, sheetHeightMm: dims.heightMm, kerfMm: materialId.startsWith("xps:") || materialId.startsWith("eps:") ? 2 : 3, marginMm: 10});
         singleSheets = packCutParts(list, {sheetWidthMm: dims.widthMm, sheetHeightMm: dims.heightMm, kerfMm: 3, marginMm: 10}).length;
       } catch (caught) {
         error = caught instanceof Error ? caught.message : String(caught);
@@ -96,7 +96,7 @@ export function RescuePlanner({
       ...groups.map((group) => ({materialId: group.materialId, quantity: group.sheets.length, unit: "SHEET" as const})),
       ...otherLines.filter((line) => line.materialId).map((line) => ({materialId: line.materialId as string, quantity: line.quantity, unit: line.unit}))
     ];
-    const quote = (id: string, unit: string) => profile.prices[id + ":" + unit] ?? profile.prices[id];
+    const quote = (id: string, unit: string) => profile.prices[id + ":" + unit] ?? (unit === "SHEET" ? undefined : profile.prices[id]);
     const missing = lines.filter((line) => quote(line.materialId, line.unit) === undefined).length + groups.filter((group) => group.error).length;
     const cost = lines.reduce((sum, line) => sum + (quote(line.materialId, line.unit) ?? 0) * line.quantity, 0);
     return {needed, units, capacity: units * entry.capacity.recommended, groups, otherLines, avgHours, perDay, days: Math.ceil(units / perDay), cost, missing};
