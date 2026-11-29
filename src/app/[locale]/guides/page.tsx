@@ -1,3 +1,4 @@
+import {BuildGallery} from "@/components/build-gallery";
 import type {Metadata} from "next";
 import {setRequestLocale} from "next-intl/server";
 import type {AppLocale} from "@/i18n/routing";
@@ -223,6 +224,7 @@ export default async function GuidesPage({params}: {params: Promise<{locale: App
           ))}
         </div>
 
+        <BuildGallery locale={locale} />
         <section className="section-inline">
           <span className="kicker">{isSr ? "Posteljina" : "Bedding"}</span>
           <h2>{isSr ? "Šta staviti u sklonište" : "What to put inside"}</h2>
