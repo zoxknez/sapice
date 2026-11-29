@@ -104,6 +104,17 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Guides include a two-node air/thermal mass RC scenario, with independently entered hourly gains and outdoor temperatures, implicit Euler integration at 30/60-second steps, comparison of step sensitivity, graph, accessible table and CSV. Not a validated shelter prediction, moisture simulation or safe-temperature recommendation.
 - No new runtime services, remote APIs, subscriptions, database or npm dependencies. Existing browser APIs and the existing Three.js dependency are used. Regression tests are committed; full release gate and real-device AR verification remain pending.
 
+## Local project packages and rescue workflow (2026-11-29)
+
+- Single-click ZIP for practical models with cut-list coverage and compatible drafts. Deterministic ZIP32 STORE with bounded size, safe paths and CRC-32. Includes portable print-ready HTML (browser Print / Save as PDF, not a generated PDF binary), model fingerprint, BOM, unit-specific user price estimate, inspection list, JSON, available CSV/SVG/DXF files and optional GLB. Geometry diagnostics omit cutting exports. Unknown prices remain unknown.
+- Template drafts: same original bounded +0–10% dimensional envelope, compatible EPS/XPS typical thicknesses with sourced conductivity and no reduction in insulation layer resistance, conservative minimum clear-space and roof-slope checks. User supplies required internal dimensions, not animal-size safety assumptions. Reference comparison and a local saved draft per template, recompiled and fingerprint-checked on load. No structural-layer change or new canonical validation.
+- Alternative stock layouts compare five deterministic packing orders; rotation disabled by default and only allowed on user confirmation of suitability. Timber best-fit decreasing by material/profile with user stock length, kerf and end trim. No global optimum or automatic BOM changes.
+- Layer visualization playback is a visual explanation, not a verified assembly sequence. Frames, fittings and structural collision analysis remain incomplete.
+- Rescue action board stores one local action with model targets, built/installed counts, roles/tasks, donated materials/tools and explicit JSON replacement import. No personal-data requirement, shared account, live collaboration, donation payment or automatic stock credit.
+- Portable offline library: all 74 catalog summaries and nested document ZIPs for the 58 practical plans, generated locally. Engineered plans have summaries only; no bulk GLB, interactive offline app or live data. Initial code load can require internet; archive size limit is 64 MB. No complete PWA offline install guarantee.
+- Optional user-density partial modelled panel/timber mass, plus independently supplied heat-bridge and solar absorption sensitivity. No transport/lifting, overheating, structural stability or animal-safety conclusion.
+- No new npm dependency, runtime external service/API, subscription, account or database. Isolated copy of ZIP implementation passed 8 Node assertions and 5 Python ZIP-reader checks including UTF-8 content, nested archives and invalid paths. Full repo release gate remains unexecuted in this environment; Vercel preview status checked separately.
+
 ## Validation language
 
 Every model carries an explicit validation state:
