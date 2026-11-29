@@ -3,7 +3,7 @@
 import {useEffect, useMemo, useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
 import {Link} from "@/i18n/navigation";
-import type {CatalogEntry} from "@/lib/catalog/entries";
+import type {CatalogDisplayEntry} from "@/lib/catalog/display-entry";
 import {designClasses, taxonomyLabel, type DesignClass, type Season} from "@/lib/catalog/taxonomy-core";
 import {validationStageLabel} from "@/lib/validation-labels";
 import {animalSizeClassLabel} from "@/lib/model-labels";
@@ -24,7 +24,7 @@ export function ModelCatalog({
   locale,
   initialState = defaultCatalogUrlState
 }: {
-  entries: CatalogEntry[];
+  entries: CatalogDisplayEntry[];
   engineeredThumbnails: Record<string, EngineeredThumbnailData>;
   locale: AppLocale;
   initialState?: CatalogUrlState;
@@ -48,21 +48,21 @@ export function ModelCatalog({
     );
   }, [catalogState, validSlugs]);
 
+  const searchIndex=useMemo(()=>new Map(entries.map(entry=>[entry.slug,`${entry.nameSr} ${entry.nameEn} ${isSr ? entry.descriptionSr : entry.descriptionEn} ${entry.slug}`.toLocaleLowerCase()])),[entries,isSr]);
   const visible = useMemo(
-    () => entries.filter((entry) => {
+    () => {const search=query.trim().toLocaleLowerCase();return entries.filter((entry) => {
       const animalOk = animal === "all" || entry.animal === animal;
       const heatOk = heating === "all" || (heating === "heated" ? entry.heated : !entry.heated);
       const classOk = selectedClasses.length === 0 || selectedClasses.includes(entry.designClass);
       const seasonOk = season === "all" || entry.seasons.includes(season);
-      const search = query.trim().toLocaleLowerCase();
-      const searchOk = !search || `${entry.nameSr} ${entry.nameEn} ${isSr ? entry.descriptionSr : entry.descriptionEn} ${entry.slug}`.toLocaleLowerCase().includes(search);
+      const searchOk = !search || searchIndex.get(entry.slug)!.includes(search);
       return animalOk && heatOk && classOk && seasonOk && searchOk;
-    }),
-    [entries, animal, heating, selectedClasses, season, query, isSr]
+    });},
+    [entries, animal, heating, selectedClasses, season, query, searchIndex]
   );
 
   const selected = useMemo(
-    () => compareSlugs.map((slug) => entries.find((entry) => entry.slug === slug)).filter((entry): entry is CatalogEntry => Boolean(entry)),
+    () => compareSlugs.map((slug) => entries.find((entry) => entry.slug === slug)).filter((entry): entry is CatalogDisplayEntry => Boolean(entry)),
     [compareSlugs, entries]
   );
 
@@ -86,8 +86,8 @@ export function ModelCatalog({
     panel?.scrollIntoView({block:"start"});
     panel?.focus({preventScroll:true});
   };
-  const name = (entry: CatalogEntry) => (isSr ? entry.nameSr : entry.nameEn);
-  const rows: Array<[string, (entry: CatalogEntry) => string]> = [
+  const name = (entry: CatalogDisplayEntry) => (isSr ? entry.nameSr : entry.nameEn);
+  const rows: Array<[string, (entry: CatalogDisplayEntry) => string]> = [
     [isSr ? "Klasa konstrukcije" : "Design class", (entry) => taxonomyLabel("designClass", entry.designClass, locale)],
     [isSr ? "Klasa / kapacitet" : "Class / capacity", (entry) => entry.animal === "dog" ? animalSizeClassLabel(entry.animalSizeClass, locale) : `${entry.capacity.recommended} / ${isSr ? "maks." : "max"} ${entry.capacity.max}`],
     [isSr ? "Spoljašnje mere" : "External size", (entry) => `${entry.footprint.widthMm} × ${entry.footprint.depthMm} × ${entry.footprint.heightMm} mm`],
@@ -205,7 +205,7 @@ export function ModelCatalog({
                   <th scope="col">{isSr ? "Osobina" : "Property"}</th>
                   {selected.map((entry) => (
                     <th key={entry.id} scope="col">
-                      <Link href={{pathname: "/models/[slug]", params: {slug: entry.slug}}}>{name(entry)}</Link>
+                      <Link href={{pathname: "/models/[slug]", params: {slug: entry.slug}}} prefetch={false}>{name(entry)}</Link>
                     </th>
                   ))}
                 </tr>
