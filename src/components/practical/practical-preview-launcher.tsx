@@ -9,8 +9,8 @@ export function PracticalPreviewLauncher({compiled, locale}: {compiled: Compiled
   const [open, setOpen] = useState(false);
   const sr = locale === "sr";
   return <div className="budget-panel">
-    <h3>{sr ? "Interaktivni 3D pregled delova" : "Interactive 3D parts preview"}</h3>
-    <p>{sr ? "Pregled oblika i dimenzija pojedinačnih delova iz kompajlera; nije sastavljeni model niti dokaz konstrukcione bezbednosti. Za kontejnere bez krojne liste prikazuje se samo nominalni omotač." : "Inspect the compiler's individual part shapes and dimensions; not an assembled model or proof of structural safety. Containers without cut lists show only a nominal envelope."}</p>
+    <h3>{sr ? "Interaktivni 3D pregled" : "Interactive 3D preview"}</h3>
+    <p>{sr ? "Pregled pojedinačnih delova iz kompajlera i sastavljenog spoljnog omotača za kućice od ploča. Bez rama, izolacije i okova u sastavljenom prikazu; nije dokaz konstrukcione bezbednosti. Kontejneri bez krojne liste imaju samo nominalni omotač." : "Inspect compiler parts and the assembled outer shell of panel boxes. The assembly omits framing, insulation and hardware; not evidence of structural safety. Containers without cut lists show a nominal envelope."}</p>
     <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? (sr ? "Zatvori 3D" : "Close 3D") : (sr ? "Otvori 3D" : "Open 3D")}</button>
     {open && <Preview compiled={compiled} locale={locale} />}
   </div>;
