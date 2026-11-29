@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
 import {Link} from "@/i18n/navigation";
 import type {CatalogEntry} from "@/lib/catalog/entries";
@@ -40,6 +40,9 @@ export function BudgetBuilder({
   const isSr = locale === "sr";
   const [profile, setProfile] = useState<PriceProfile>(emptyPriceProfile);
   const [ready, setReady] = useState(false);
+  const [storageNotice,setStorageNotice]=useState("");
+  const snapshot=useRef<string|null|undefined>(undefined);
+  const lastState=useRef(JSON.stringify(emptyPriceProfile));
   const [amount, setAmount] = useState(3000);
   const [units, setUnits] = useState(1);
   const [useWorkshop, setUseWorkshop] = useState(true);
@@ -53,10 +56,15 @@ export function BudgetBuilder({
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       try {
-        const raw = window.localStorage.getItem(priceProfileStorageKey);
-        if (raw) setProfile(parsePriceProfile(JSON.parse(raw)));
+        const raw=window.localStorage.getItem(priceProfileStorageKey);
+        const data=raw===null?emptyPriceProfile:JSON.parse(raw);
+        if(!(data&&data.version===1&&data.prices&&typeof data.prices==="object"&&!Array.isArray(data.prices)))throw Error("invalid data");
+        const loaded=parsePriceProfile(data);
+        snapshot.current=raw;
+        lastState.current=JSON.stringify(loaded);
+        setProfile(loaded);
       } catch {
-        // Unreadable local prices are ignored.
+        setStorageNotice(isSr?"Lokalni podaci nisu čitljivi. Izmene ostaju samo u memoriji; postojeća kopija neće biti prepisana.":"Local data is unreadable. Changes stay in memory; the existing copy will not be overwritten.");
       }
       const savedWorkshop = readWorkshop();
       setWorkshop(savedWorkshop);
@@ -64,16 +72,24 @@ export function BudgetBuilder({
       setReady(true);
     }, 0);
     return () => window.clearTimeout(timeout);
-  }, []);
+  }, [isSr]);
 
   useEffect(() => {
     if (!ready) return;
-    try {
-      window.localStorage.setItem(priceProfileStorageKey, JSON.stringify(profile));
-    } catch {
-      // Storage unavailable: keep working in memory.
-    }
-  }, [profile, ready]);
+    const serialized=JSON.stringify(profile);
+    if(serialized===lastState.current||snapshot.current===undefined)return;
+    let notice="";
+    try{
+      if(window.localStorage.getItem(priceProfileStorageKey)!==snapshot.current){
+        notice=isSr?"Podaci su promenjeni na drugoj stranici. Osvežite pre čuvanja. Izmene nisu sačuvane.":"Data changed elsewhere. Reload before saving. Changes are not saved.";
+      }else{
+        window.localStorage.setItem(priceProfileStorageKey,serialized);
+        snapshot.current=serialized;lastState.current=serialized;
+      }
+    }catch{notice=isSr?"Čuvanje nije uspelo. Izmene su samo u memoriji.":"Saving failed. Changes are in memory only.";}
+    const timer=window.setTimeout(()=>setStorageNotice(notice),0);
+    return()=>window.clearTimeout(timer);
+  }, [profile, ready, isSr]);
 
   const candidates = useMemo(() => {
     const measured = Object.values(minSpace).some((value) => value > 0);
@@ -117,9 +133,10 @@ export function BudgetBuilder({
   return (
     <div className="budget-layout">
       <section className="budget-panel" aria-label={isSr ? "Budžet i cene" : "Budget and prices"}>
+        {storageNotice&&<p role="status" className="warn-text">{storageNotice}</p>}
         <label>
           <span>{isSr ? "Valuta" : "Currency"}</span>
-          <select value={profile.currency} onChange={(event) => setProfile({version: 1, currency: event.target.value as PriceProfile["currency"], prices: {}})}>
+          <select value={profile.currency} onChange={(event) => {if(!Object.keys(profile.prices).length||window.confirm(isSr?"Promena valute briše aktivne cene. Nastaviti?":"Changing currency clears active prices. Continue?"))setProfile({version: 1, currency: event.target.value as PriceProfile["currency"], prices: {}});}}>
             {(["RSD", "EUR", "USD", "GBP"] as const).map((currency) => <option key={currency} value={currency}>{currency}</option>)}
           </select>
         </label>
@@ -210,13 +227,13 @@ export function BudgetBuilder({
                     const prices = {...current.prices};
                     if (line.materialId && line.unit !== "SHEET") delete prices[line.materialId];
                     if (raw === "" || !Number.isFinite(Number(raw))) delete prices[id];
-                    else prices[id] = Math.max(0, Number(raw));
+                    else prices[id] = Math.min(1e9, Math.max(0, Number(raw)));
                     return {...current, prices};
                   });
                 }} />
             </label>
           ))}
-          <button type="button" className="finder-reset" onClick={() => setProfile((current) => ({...current, prices: {}}))}>{isSr ? "Obriši moje cene" : "Clear my prices"}</button>
+          <button type="button" className="finder-reset" onClick={() => {if(window.confirm(isSr?"Obrisati sve aktivne cene?":"Clear all active prices?"))setProfile((current) => ({...current, prices: {}}));}}>{isSr ? "Obriši moje cene" : "Clear my prices"}</button>
         </details>
       </section>
 
