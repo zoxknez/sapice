@@ -15,6 +15,6 @@ describe("prototype drafts",()=>{
   const state=initialState();
   expect(evidenceMeasurementsValid(state)).toBe(true);
   expect(evidenceMeasurementsValid({...state,insideRhPct:"100",outsideTempC:"-20",observationHours:"0"})).toBe(true);
-  for(const patch of [{insideRhPct:"101"},{insideRhPct:"-1"},{insideRhPct:"Infinity"},{insideRhPct:" "},{outsideTempC:"-274"},{observationHours:"-1"},{buildDate:"2026-02-30"},{buildDate:"2026-12-01",observationDate:"2026-11-29"}])expect(evidenceMeasurementsValid({...state,...patch})).toBe(false);
+  for(const patch of [{insideRhPct:"101"},{insideRhPct:"-1"},{insideRhPct:"Infinity"},{insideRhPct:" "},{insideRhPct:"0x10"},{insideRhPct:"0b1"},{outsideTempC:"-274"},{observationHours:"-1"},{buildDate:"2026-02-30"},{buildDate:"2026-12-01",observationDate:"2026-11-29"}])expect(evidenceMeasurementsValid({...state,...patch})).toBe(false);
  });
 });
