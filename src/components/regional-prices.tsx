@@ -48,6 +48,9 @@ export function RegionalPrices({locale, profile, onLoad}: {locale: AppLocale; pr
     <ul>
       <li><a href="https://www.pinoles.com/proizvod/kb12-osb3-125x250/" target="_blank" rel="noreferrer">Pinoles · OSB/3 2500 × 1250 × 12 mm · 1,119 RSD/m²</a> ({sr ? "cena po m², ne po tabli" : "price per m², not per sheet"})</li>
       <li><a href="https://varnicakomerc.rs/product/osb-ploca-12mm-2500x1250mm/" target="_blank" rel="noreferrer">Varnica Komerc, Vršac · OSB 2500 × 1250 × 12 mm · 2,280 RSD</a> ({sr ? "proveriti klasu i jedinicu prodaje" : "verify grade and sales unit"})</li>
+      <li><a href="https://velog.rs/termoizolacija" target="_blank" rel="noreferrer">Velog · EPS AF 17gr 30 mm, 500 × 1000 mm · 234 RSD/m²</a> ({sr ? "proveriti minimalnu prodajnu količinu" : "verify minimum order quantity"})</li>
+      <li><a href="https://stancomp.rs/product?slug=stirodur-3cm" target="_blank" rel="noreferrer">Stancomp · XPS 30 mm 1250 × 600 mm · 545 RSD/m²</a> ({sr ? "prodaja pakovanja 10,5 m²; ne računati kao pojedinačnu tablu" : "sold in 10.5 m² packs, not individual sheets"})</li>
+      <li><a href="https://domisenterijeri.com/proizvod/stirodur-5cm-trajno-niska-cena" target="_blank" rel="noreferrer">Domis Enterijeri · XPS 50 mm 1250 × 600 mm · 632 RSD/m²</a> ({sr ? "proveriti minimalnu količinu" : "verify minimum quantity"})</li>
     </ul>
   </details>;
 }
