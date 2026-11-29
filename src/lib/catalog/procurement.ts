@@ -9,7 +9,7 @@ export type Purchase = {requirementId:string; supplierId:string; packs:number; s
 export type Basket = {status:"COMPLETE"; purchases:Purchase[]; supplierIds:string[]; goods:number; delivery:number; total:number} | {status:"UNKNOWN"; missing:string[]} | {status:"INVALID"};
 const cents=(value:number)=>Math.round(value*100);
 const money=(value:number)=>Number.isFinite(value)&&value>=0&&value<=1e9&&Math.abs(value*100-cents(value))<1e-4;
-const quantity=(value:number)=>Number.isFinite(value)&&value>0&&value<=1e6&&Math.abs(value*1000-Math.round(value*1000))<1e-4;
+const quantity=(value:number)=>Number.isFinite(value)&&value>=0.001&&value<=1e6&&Math.abs(value*1000-Math.round(value*1000))<1e-4;
 
 export function optimizeBasket(requirements:readonly Requirement[], suppliers:readonly Supplier[], quotes:readonly Quote[]):Basket {
   if(requirements.length>100||suppliers.length>6||quotes.length>600||new Set(requirements.map(r=>r.id)).size!==requirements.length||new Set(suppliers.map(s=>s.id)).size!==suppliers.length||
@@ -35,12 +35,14 @@ export function optimizeBasket(requirements:readonly Requirement[], suppliers:re
         const packs=Math.ceil(Math.round(r.quantity*1000)/Math.round(q.packQuantity*1000));
         const cost=packs*cents(q.packPrice);
         const goods=state.goods+cost;
-        if(!Number.isSafeInteger(goods))return {status:"INVALID"};
+        // Costs are nonnegative: an unrepresentable branch cannot later become valid.
+        if(!Number.isSafeInteger(goods))continue;
         const newMask=mask|(1<<index.get(q.supplierId)!);
         const old=next.get(newMask);
         if(!old||goods<old.goods)next.set(newMask,{goods,purchases:[...state.purchases,{requirementId:r.id,supplierId:q.supplierId,packs,suppliedQuantity:packs*Math.round(q.packQuantity*1000)/1000,cost:cost/100}]});
       }
     }
+    if(!next.size)return {status:"INVALID"};
     states=next;
   }
   let best:Extract<Basket,{status:"COMPLETE"}>|null=null;
@@ -49,7 +51,7 @@ export function optimizeBasket(requirements:readonly Requirement[], suppliers:re
     const used=suppliers.filter((_,i)=>(mask&(1<<i))!==0);
     const delivery=used.reduce((sum,s)=>sum+cents(s.delivery),0);
     const total=state.goods+delivery;
-    if(!Number.isSafeInteger(total))return {status:"INVALID"};
+    if(!Number.isSafeInteger(total))continue;
     if(!best||total<bestCents){bestCents=total;best={status:"COMPLETE",purchases:state.purchases,supplierIds:used.map(s=>s.id),goods:state.goods/100,delivery:delivery/100,total:total/100};}
   }
   return best??{status:"INVALID"};
