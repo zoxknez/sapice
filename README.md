@@ -127,6 +127,14 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Whole-catalog regression suite added. Three isolated copies of the numerical modules compiled under strict TypeScript and passed 15 Node assertions. Full checkout/release gate was blocked by DNS, unavailable pnpm and Node 22 instead of the declared Node 24. The new suite has not been executed against the complete repository. Physical validation remains pending.
 - No new dependency, subscription, remote runtime API, account or database.
 
+## Local workshop follow-up (2026-11-29)
+
+- Rescue tools: measured cargo interior, loading opening and finished shelter dimensions; a single-layer uniform grid with optional 90-degree rotation, per-edge clearance, optional measured mass and remaining payload, trip count, visualization and CSV. No stacking, mixed orientation optimum, loading-path simulation, load securing, axle, stability or safe-transport assessment.
+- Local archive vault: browser IndexedDB version 1, separate metadata and ZIP blobs, atomic write/delete, up to 20 entries and 128 MiB total (64,000,000-byte maximum per archive). Explicit save/replace by plan identity and locale, or full practical library by locale. Same-origin standalone HTML/JS viewer, seeded by service worker v6, can retrieve saved ZIPs without Next.js hydration once the worker has installed/activated. No remote storage, synchronization, encryption or guaranteed persistence. Cache eviction and browser quota may affect availability; keep downloaded backups. Service worker upgrade clears older app caches; saved IndexedDB archives are separate.
+- Direct text-only PDF 1.4 summary for practical plans and compatible variants, included in ZIP and available separately. A4, paginated standard Courier, ASCII transliteration (Serbian diacritics retained in Unicode HTML guide). No embedded CAD drawings or production certification; existing geometry/layout gates omit cut summary on diagnostics. Full HTML, CSV and drawing files remain available.
+- Added Vitest regressions for transport, PDF and archive identity and Playwright scenarios for transport form and standalone archive. Isolated copies of cargo and PDF modules passed strict TypeScript compilation and 16 Node assertions; sample PDF independently read and rendered with Poppler. Complete repository test gate, browser/IndexedDB E2E and real-device offline behavior are not yet executed.
+- No additional runtime API, paid service, npm dependency, account, database server or paid CI retry.
+
 ## Validation language
 
 Every model carries an explicit validation state:

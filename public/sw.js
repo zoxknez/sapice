@@ -1,4 +1,4 @@
-const CACHE_VERSION = "sapice-v5";
+const CACHE_VERSION = "sapice-v6";
 const STATIC_CACHE = `${CACHE_VERSION}:static`;
 const PAGE_CACHE = `${CACHE_VERSION}:pages`;
 const STATIC_SEED = [
@@ -14,7 +14,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(STATIC_CACHE);
     // Offline fallbacks are required; optional assets must not prevent installation.
-    await cache.addAll(["/sr/offline","/en/offline"]);
+    await cache.addAll(["/sr/offline","/en/offline","/offline-vault.html","/offline-vault.js"]);
     await Promise.allSettled(STATIC_SEED.filter(path=>!path.endsWith("/offline")).map(async path=>{
       const response=await fetch(path,{cache:"reload"});
       if(cacheable(response))await cache.put(path,response);
@@ -48,6 +48,15 @@ self.addEventListener("fetch",(event)=>{
   if(request.method!=="GET")return;
   const url=new URL(request.url);
   if(url.origin!==self.location.origin||url.pathname.startsWith("/api/")||request.headers.has("authorization")||request.headers.has("range"))return;
+  // The standalone vault is seeded with the worker and needs no Next runtime.
+  if(!url.search && ["/offline-vault.html","/offline-vault.js"].includes(url.pathname)){
+    event.respondWith((async()=>{
+      const cache=await caches.open(STATIC_CACHE);
+      const saved=await cache.match(request);
+      if(saved)return saved;
+      try{const response=await fetch(request);if(cacheable(response))await cache.put(request,response.clone());return response;}catch{return new Response("Offline vault unavailable",{status:503});}
+    })());return;
+  }
   // Never store RSC payloads, arbitrary personalized query URLs, or third-party data.
   if(request.mode==="navigate"&&publicPage(url)){
     event.respondWith((async()=>{
