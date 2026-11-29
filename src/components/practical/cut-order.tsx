@@ -1,4 +1,5 @@
 "use client";
+import {StockOptimizer} from "@/components/practical/stock-optimizer";
 import {ProjectPackage} from "@/components/practical/project-package";
 import {partSvg, partDxf} from "@/lib/practical/part-export";
 import {auditCutParts} from "@/lib/practical/geometry-audit";
@@ -38,6 +39,7 @@ export function CutOrder({compiled, locale}: {compiled: CompiledPracticalModel; 
         const a=document.createElement("a");a.href=url;a.download=compiled.planFingerprint+"-"+part.id+".dxf";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),0);
       }}>DXF</button></li>)}</ul>
     </details>
+    <StockOptimizer compiled={compiled} locale={locale}/>
     <ProjectPackage compiled={compiled} locale={locale}/>
   </div>;
 }
