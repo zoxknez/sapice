@@ -241,6 +241,12 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Mobile offline notice remains in document flow instead of covering content; dismiss target is 44 px and the announcement alone is a live region. Offline availability is explicitly qualified.
 - Added responsive Playwright regressions for enlarged sticky header, keyboard section focus, landscape, Escape and offline notice. Source review only; the browser regressions have not been executed. Local environment rechecked: Node 22.16.0, pnpm unavailable and GitHub DNS resolution failure. Full release gate and physical mobile checks remain outstanding. No new modules, dependencies or paid services.
 
+## Mobile technical drawing quality (2026-11-30)
+
+- Practical front/side/plan drawings use one common scale with a separate plan-depth bound, reserving room for the lower dimension marks inside the existing SVG frame. No compiled geometry changes. Schematic notices are visible in the figure caption; text equivalents identify each entrance individually and use row headers.
+- Practical drawings and both existing sheet layout types have keyboard-focusable local horizontal scrolling and bounded mobile widths rather than shrinking all labels. Practical sheet titles retain individual part identifiers and coordinates; visible labels are rendered only when estimated to fit. Print styling restores full-width drawings without scrolling. Unavailable individual SVG downloads are disabled, and download controls have larger touch targets.
+- 96 synthetic dimensional combinations passed the bounds assertion using the exact fetched drawing-scale.ts formula (Git blob 995a1aa598d07dfa492c5365675acf981412e346, TypeScript annotation removed). The old formula exceeded the frame in 36 of those synthetic cases. Added actual-catalog unit regressions and mobile browser regressions, not yet executed. No full browser/device or print validation claimed. No new product module, dependency, API or paid service.
+
 ## Validation language
 
 Every model carries an explicit validation state:
