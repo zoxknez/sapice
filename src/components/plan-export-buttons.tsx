@@ -10,22 +10,9 @@ import {
   linearPartNote,
   provenanceLabel, modelName} from "@/lib/model-presentation";
 
-function csvCell(value: string | number) {
-  const text = String(value);
-  return `"${text.replaceAll('"', '""')}"`;
-}
-
-function downloadBlob(filename: string, content: string, type: string) {
-  const blob = new Blob([content], {type});
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
-}
+import {useState} from "react";
+import {safeCsv} from "@/lib/safe-csv";
+import {downloadBlob} from "@/lib/download-blob";
 
 export function PlanExportButtons({
   compiled,
@@ -36,6 +23,12 @@ export function PlanExportButtons({
 }) {
   const isSr = locale === "sr";
   const model = compiled.model;
+  const [notice,setNotice]=useState("");
+  function runExport(action:()=>void){
+    setNotice("");
+    try{action();setNotice(isSr?"Preuzimanje je pokrenuto.":"Download initiated.");}
+    catch{setNotice(isSr?"Preuzimanje nije pokrenuto. Pokušajte ponovo.":"Could not initiate the download. Try again.");}
+  }
 
   function exportCsv() {
     const label = (sr: string, en: string) => isSr ? sr : en;
@@ -101,13 +94,13 @@ export function PlanExportButtons({
       [label("SPOJEVI ZIDOVA", "WALL JOINERY")],
       [label("Koncepcija spojeva", "Convention"), compiled.joinery.convention],
       [label("Debljina zida mm", "Wall thickness mm"), compiled.joinery.wallThicknessMm],
-      [label("Početak bočnog zida Z mm", "Side start Z mm"), compiled.joinery.sideStartZmm.toFixed(1)],
-      [label("Kraj bočnog zida Z mm", "Side end Z mm"), compiled.joinery.sideEndZmm.toFixed(1)],
-      [label("Dužina bočne ploče mm", "Side panel run mm"), compiled.joinery.sideRunMm.toFixed(1)],
-      [label("Visina bočnog zida napred mm", "Side front height mm"), compiled.joinery.sideFrontHeightMm.toFixed(1)],
-      [label("Visina bočnog zida pozadi mm", "Side rear height mm"), compiled.joinery.sideRearHeightMm.toFixed(1)],
-      [label("Dužina gornje kosine bočnog zida mm", "Side top slope length mm"), compiled.joinery.sideTopSlopeLengthMm.toFixed(1)],
-      [label("Površina povrata ugaonih ivica m2", "Corner return envelope m2"), compiled.areas.cornerReturnM2.toFixed(4)]
+      [label("Početak bočnog zida Z mm", "Side start Z mm"), Number(compiled.joinery.sideStartZmm.toFixed(1))],
+      [label("Kraj bočnog zida Z mm", "Side end Z mm"), Number(compiled.joinery.sideEndZmm.toFixed(1))],
+      [label("Dužina bočne ploče mm", "Side panel run mm"), Number(compiled.joinery.sideRunMm.toFixed(1))],
+      [label("Visina bočnog zida napred mm", "Side front height mm"), Number(compiled.joinery.sideFrontHeightMm.toFixed(1))],
+      [label("Visina bočnog zida pozadi mm", "Side rear height mm"), Number(compiled.joinery.sideRearHeightMm.toFixed(1))],
+      [label("Dužina gornje kosine bočnog zida mm", "Side top slope length mm"), Number(compiled.joinery.sideTopSlopeLengthMm.toFixed(1))],
+      [label("Površina povrata ugaonih ivica m2", "Corner return envelope m2"), Number(compiled.areas.cornerReturnM2.toFixed(4))]
     );
 
     if (compiled.heating.zones.length > 0) {
@@ -121,12 +114,12 @@ export function PlanExportButtons({
         rows.push([
           zone.id,
           zone.chamber,
-          zone.xMm.toFixed(0),
-          zone.zMm.toFixed(0),
+          Number(zone.xMm.toFixed(0)),
+          Number(zone.zMm.toFixed(0)),
           zone.widthMm,
           zone.depthMm,
-          zone.areaM2.toFixed(3),
-          zone.chamberFloorAreaM2.toFixed(3),
+          Number(zone.areaM2.toFixed(3)),
+          Number(zone.chamberFloorAreaM2.toFixed(3)),
           zone.actualProductFootprint
         ]);
       }
@@ -139,15 +132,15 @@ export function PlanExportButtons({
       [label("Visoka ivica", "High edge"), compiled.roofWeathering.highEdge],
       [label("Ivica oticanja vode", "Runoff edge"), compiled.roofWeathering.runoffEdge],
       [label("Ivica šarki servisnog krova", "Service roof hinge edge"), compiled.hardware.hingeEdge ?? ""],
-      [label("Osa šarki od prednje ivice panela mm", "Hinge axis from panel front mm"), compiled.hardware.hingeAxisFromPanelFrontMm.toFixed(1)],
+      [label("Osa šarki od prednje ivice panela mm", "Hinge axis from panel front mm"), Number(compiled.hardware.hingeAxisFromPanelFrontMm.toFixed(1))],
       [label("Ivica zatvarača servisnog krova", "Service roof latch edge"), compiled.hardware.latchEdge ?? ""],
-      [label("Osa zatvarača od prednje ivice panela mm", "Latch axis from panel front mm"), compiled.hardware.latchAxisFromPanelFrontMm.toFixed(1)],
-      [label("Slobodan prepust zadnje kapne ivice duž kosine mm", "Rear free drip overhang along slope mm"), compiled.roofPanel.rearOverhangAlongSlopeMm.toFixed(1)],
-      [label("Ugao nagiba", "Slope degrees"), compiled.roofWeathering.slopeDegrees.toFixed(2)],
+      [label("Osa zatvarača od prednje ivice panela mm", "Latch axis from panel front mm"), Number(compiled.hardware.latchAxisFromPanelFrontMm.toFixed(1))],
+      [label("Slobodan prepust zadnje kapne ivice duž kosine mm", "Rear free drip overhang along slope mm"), Number(compiled.roofPanel.rearOverhangAlongSlopeMm.toFixed(1))],
+      [label("Ugao nagiba", "Slope degrees"), Number(compiled.roofWeathering.slopeDegrees.toFixed(2))],
       [label("Visinska razlika mm", "Rise mm"), compiled.roofWeathering.riseMm],
       [label("Dužina osnove mm", "Run mm"), compiled.roofWeathering.runMm],
-      [label("Dužina zadnje kapne ivice m", "Rear drip edge m"), compiled.roofWeathering.rearDripEdgeLengthM.toFixed(3)],
-      [label("Ukupna dužina zaštite ivica m", "Full edge protection m"), compiled.roofWeathering.fullEdgeProtectionLengthM.toFixed(3)],
+      [label("Dužina zadnje kapne ivice m", "Rear drip edge m"), Number(compiled.roofWeathering.rearDripEdgeLengthM.toFixed(3))],
+      [label("Ukupna dužina zaštite ivica m", "Full edge protection m"), Number(compiled.roofWeathering.fullEdgeProtectionLengthM.toFixed(3))],
       [label("Kompatibilnost krovnog sistema", "Roofing compatibility"), "VERIFY_SELECTED_PRODUCT_INSTRUCTIONS"]
     );
 
@@ -162,8 +155,8 @@ export function PlanExportButtons({
         zone.id,
         zone.chamber,
         isSr ? (wallLabels[zone.wall] ?? zone.wall) : zone.wall,
-        zone.centerXmm.toFixed(0),
-        zone.bottomMm.toFixed(0),
+        Number(zone.centerXmm.toFixed(0)),
+        Number(zone.bottomMm.toFixed(0)),
         zone.widthMm,
         zone.heightMm,
         zone.provenance,
@@ -188,11 +181,10 @@ export function PlanExportButtons({
       ]);
     }
 
-    const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const csv = safeCsv(rows,",");
     downloadBlob(
       `sapice-${model.slug}-v${model.version}-${isSr ? "spisak-materijala" : "bom"}.csv`,
-      csv,
-      "text/csv;charset=utf-8"
+      new Blob([csv],{type:"text/csv;charset=utf-8"})
     );
   }
 
@@ -208,19 +200,19 @@ export function PlanExportButtons({
 
     downloadBlob(
       `sapice-${model.slug}-v${model.version}.json`,
-      JSON.stringify(payload, null, 2),
-      "application/json;charset=utf-8"
+      new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"})
     );
   }
 
   return (
-    <div className="export-actions" aria-label={isSr ? "Izvoz plana" : "Plan export"}>
-      <button type="button" className="button secondary" onClick={exportCsv}>
+    <div className="export-actions" role="group" aria-label={isSr ? "Izvoz plana" : "Plan export"}>
+      <button type="button" className="button secondary" onClick={()=>runExport(exportCsv)}>
         {isSr ? "Izvezi spisak materijala (CSV)" : "Export BOM CSV"}
       </button>
-      <button type="button" className="button secondary" onClick={exportJson}>
+      <button type="button" className="button secondary" onClick={()=>runExport(exportJson)}>
         {isSr ? "Izvezi JSON" : "Export JSON"}
       </button>
+      <p className="export-notice" role="status">{notice}</p>
     </div>
   );
 }
