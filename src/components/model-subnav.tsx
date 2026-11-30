@@ -39,13 +39,28 @@ export function ModelSubnav({items, locale}: {items: readonly ModelSubnavItem[];
       if (!frame) frame = window.requestAnimationFrame(update);
     };
 
-    update();
+    const nav=trackRef.current?.closest(".model-subnav");
+    const root=document.documentElement;
+    const syncLayout=()=>{
+      const height=nav&&getComputedStyle(nav).position==="sticky"?Math.ceil(nav.getBoundingClientRect().height):0;
+      root.style.setProperty("--model-sticky-height",height+"px");
+      schedule();
+    };
+    const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(syncLayout):null;
+    if(nav)observer?.observe(nav);
+    const header=document.querySelector(".site-header");
+    if(header)observer?.observe(header);
+    const main=document.getElementById("main-content");
+    if(main)observer?.observe(main);
+    syncLayout();
     window.addEventListener("scroll", schedule, {passive: true});
-    window.addEventListener("resize", schedule);
+    window.addEventListener("resize", syncLayout);
     return () => {
+      observer?.disconnect();
+      root.style.removeProperty("--model-sticky-height");
       if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", syncLayout);
     };
   }, [items]);
 
@@ -68,6 +83,11 @@ export function ModelSubnav({items, locale}: {items: readonly ModelSubnavItem[];
             <a
               key={item.id}
               href={`#${item.id}`}
+              onClick={event=>{
+                if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+                const target=document.getElementById(item.id);
+                if(target){if(!target.hasAttribute("tabindex"))target.tabIndex=-1;target.focus({preventScroll:true});}
+              }}
               className={activeId === item.id ? "active" : undefined}
               aria-current={activeId === item.id ? "location" : undefined}
             >
