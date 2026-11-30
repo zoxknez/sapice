@@ -61,7 +61,7 @@ describe("bounded variants",()=>{
 describe("climate and applied scenarios",()=>{
   it("excludes missing-data sentinels and retains counts",()=>{
     const result=summarizePower({properties:{parameter:{T2M_MIN:{"20250101":-5,"20250102":-999,"20250103":1},RH2M:{"20250101":80}}}});
-    expect(result?.find(x=>x.key==="T2M_MIN")).toMatchObject({min:-5,max:1,mean:-2,valid:2,expected:3});
+    expect(result?.find(x=>x.key==="T2M_MIN")).toMatchObject({min:-5,max:1,mean:-2,valid:2,expected:365});
     expect(summarizePower({})).toBeNull();
     expect(powerUrl(100,0,2025)).toBeNull();
     expect(powerUrl(45,20,2025)).toContain("power.larc.nasa.gov");
