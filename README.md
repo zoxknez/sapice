@@ -234,6 +234,13 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Annual climate summaries validate real calendar dates, reject mixed years and mismatched requested years, exclude invalid values, and show coverage against 365/366 calendar days, including missing series. This is not verification of source authenticity, local measurements or design loads.
 - Added regression tests for annual coverage and response parsing. 19 isolated assertions passed on exact fetched climate.ts blob a5334a6c44c094fc3a0855a973274f6c21b9358f with TypeScript syntax removed and synthetic fixtures; this checked date/coverage and response header size, not streaming execution or live NASA availability. Full pnpm verify and browser tests remain unexecuted. No new product modules, dependencies, paid services or CI.
 
+## Mobile navigation and focus maintenance (2026-11-30)
+
+- Measure the actual sticky header and model navigation heights with ResizeObserver and resize fallback, expose them through CSS custom properties, and use a single scroll-padding offset instead of fixed per-section margins. Short landscape screens retain non-sticky navigation. Refresh section tracking after main content height changes.
+- Section links focus the target while preserving native anchor navigation. Keyboard selection of mobile links restores focus to the summary when closing the menu; modifier-click behavior is unchanged and menus close when hidden at the desktop breakpoint.
+- Mobile offline notice remains in document flow instead of covering content; dismiss target is 44 px and the announcement alone is a live region. Offline availability is explicitly qualified.
+- Added responsive Playwright regressions for enlarged sticky header, keyboard section focus, landscape, Escape and offline notice. Source review only; the browser regressions have not been executed. Local environment rechecked: Node 22.16.0, pnpm unavailable and GitHub DNS resolution failure. Full release gate and physical mobile checks remain outstanding. No new modules, dependencies or paid services.
+
 ## Validation language
 
 Every model carries an explicit validation state:
