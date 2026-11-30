@@ -203,3 +203,20 @@ test("production defers the heavy 3D JavaScript until launch", async ({page}) =>
   );
   expect(deferredBytes.length).toBeGreaterThan(0);
 });
+
+
+test("engineered exports report download initiation and failure on mobile",async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ await page.goto("/sr/modeli/nordic-quad-winter");
+ const group=page.getByRole("group",{name:"Izvoz plana"});
+ const csv=group.getByRole("button",{name:"Izvezi spisak materijala (CSV)"});
+ const pending=page.waitForEvent("download");
+ await csv.click();
+ const download=await pending;
+ expect(download.suggestedFilename()).toMatch(/\.csv$/);
+ await expect(group.getByRole("status")).toHaveText("Preuzimanje je pokrenuto.");
+ await page.evaluate(()=>{URL.createObjectURL=()=>{throw Error("download blocked");};});
+ await group.getByRole("button",{name:"Izvezi JSON"}).click();
+ await expect(group.getByRole("status")).toContainText("Preuzimanje nije pokrenuto.");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+});
