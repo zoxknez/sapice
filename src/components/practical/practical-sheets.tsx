@@ -30,7 +30,7 @@ export function PracticalSheets({groups, locale}: {groups: NestingGroup[]; local
                         <g key={part.partId}>
                           <title>{part.partId} · {part.widthMm} × {part.heightMm} mm · X {part.x}, Y {part.y} mm</title>
                           <rect x={part.x * scale} y={part.y * scale} width={part.widthMm * scale} height={part.heightMm * scale} className="sheet-part" />
-                          {part.widthMm * scale > 46 && part.heightMm * scale > 14 && (
+                          {part.widthMm * scale > Math.max(46,part.partId.length*4.5+8) && part.heightMm * scale > 14 && (
                             <text x={(part.x + part.widthMm / 2) * scale} y={(part.y + part.heightMm / 2) * scale + 3} textAnchor="middle" className="sheet-part-label">
                               {part.partId}
                             </text>
