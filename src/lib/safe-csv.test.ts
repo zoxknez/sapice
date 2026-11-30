@@ -14,3 +14,10 @@ describe("CSV export safety",()=>{
   expect(safeCsv([["a","b"],[1,2]])).toBe('\uFEFF"a";"b"\r\n"1";"2"');
  });
 });
+
+describe("existing engineered CSV format",()=>{
+ it("keeps comma separation and applies the same text protection",()=>{
+  expect(safeCsv([["a","b"],[1,-2]],",")).toBe('\uFEFF"a","b"\r\n"1","-2"');
+  expect(safeCsv([["=1",NaN]],",")).toBe("\uFEFF\"'=1\",\"UNKNOWN\"");
+ });
+});
