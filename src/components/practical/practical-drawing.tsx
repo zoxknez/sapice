@@ -1,3 +1,4 @@
+import {useId} from "react";
 import type {AppLocale} from "@/i18n/routing";
 import type {CompiledPracticalModel} from "@/lib/practical/compiler";
 
@@ -35,7 +36,7 @@ export function PracticalDrawing({compiled, locale}: {compiled: CompiledPractica
   const lift = e.groundClearanceMm;
   const viewW = 300;
   const viewH = 220;
-  const s = Math.min(viewW / Math.max(e.widthMm, e.depthMm), viewH / (Math.max(e.frontHeightMm, e.rearHeightMm) + lift), 0.32);
+  const s = Math.min(viewW / Math.max(e.widthMm, e.depthMm), viewH / (Math.max(e.frontHeightMm, e.rearHeightMm) + lift), 220 / e.depthMm, 0.32);
   const dash = e.schematic ? "6 4" : undefined;
   const ground = 300;
   const frontX = 70;
@@ -46,10 +47,12 @@ export function PracticalDrawing({compiled, locale}: {compiled: CompiledPractica
   const Hf = e.frontHeightMm * s;
   const Hr = e.rearHeightMm * s;
   const L = lift * s;
-  const descId = `practical-drawing-desc-${compiled.model.slug}`;
+  const descId = useId();
 
   return (
     <figure className="technical-sketch practical-drawing">
+      <p className="practical-drawing-scroll-hint">{isSr ? "Prevucite crtež horizontalno za čitanje svih kota." : "Scroll the drawing horizontally to read all dimensions."}</p>
+      <div className="practical-drawing-scroll" tabIndex={0} role="region" aria-label={isSr ? "Tehnički crtež, horizontalno skrolovanje" : "Technical drawing, horizontal scrolling"}>
       <svg viewBox="0 0 860 640" role="img" aria-labelledby={descId}>
         <desc id={descId}>
           {isSr
@@ -60,9 +63,6 @@ export function PracticalDrawing({compiled, locale}: {compiled: CompiledPractica
         <text x="40" y="48" className="drawing-label">{isSr ? "A · POGLED SPREDA" : "A · FRONT VIEW"}</text>
         <text x={sideX - 30} y="48" className="drawing-label">{isSr ? "B · BOČNI POGLED" : "B · SIDE VIEW"}</text>
         <text x="40" y={planY - 22} className="drawing-label">{isSr ? "C · OSNOVA" : "C · PLAN"}</text>
-        {e.schematic && (
-          <text x="820" y="48" textAnchor="end" className="drawing-label drawing-schematic">{isSr ? "ŠEMATSKI OMOTAČ: IZMERITE SVOJ PROIZVOD" : "SCHEMATIC ENVELOPE: MEASURE YOUR PRODUCT"}</text>
-        )}
 
         <g className="drawing-shape">
           <line x1="30" y1={ground} x2="830" y2={ground} className="drawing-ground" />
@@ -128,16 +128,18 @@ export function PracticalDrawing({compiled, locale}: {compiled: CompiledPractica
           </text>
         )}
       </svg>
+      </div>
+      {e.schematic&&<figcaption>{isSr?"Šematski omotač: izmerite svoj proizvod.":"Schematic envelope: measure your product."}</figcaption>}
       <table className="drawing-text-equivalent">
         <caption>{isSr ? "Tekstualni ekvivalent crteža" : "Text equivalent of the drawing"}</caption>
         <tbody>
-          <tr><th>{isSr ? "Spoljašnje mere (Š × D)" : "Outside size (W × D)"}</th><td>{e.widthMm} × {e.depthMm} mm</td></tr>
-          <tr><th>{isSr ? "Visina napred / pozadi" : "Height front / rear"}</th><td>{e.frontHeightMm} / {e.rearHeightMm} mm</td></tr>
-          <tr><th>{isSr ? "Podignuto od tla" : "Raised off the ground"}</th><td>{lift} mm</td></tr>
-          {e.interior && <tr><th>{isSr ? "Unutrašnji prostor" : "Interior"}</th><td>{e.interior.widthMm} × {e.interior.depthMm} × {e.interior.heightMm} mm</td></tr>}
-          {e.entrances.length > 0 && <tr><th>{isSr ? "Ulaz" : "Entrance"}</th><td>{e.entrances.length} × {e.entrances[0].widthMm} × {e.entrances[0].heightMm} mm, {isSr ? "prag" : "sill"} {e.entrances[0].sillMm} mm</td></tr>}
-          <tr><th>{isSr ? "Komore" : "Chambers"}</th><td>{e.chambers}</td></tr>
-          <tr><th>{isSr ? "Vrsta geometrije" : "Geometry type"}</th><td>{e.schematic ? (isSr ? "šematski omotač (pretpostavka)" : "schematic envelope (assumption)") : (isSr ? "izvedeno iz kanonskih mera" : "derived from canonical dimensions")}</td></tr>
+          <tr><th scope="row">{isSr ? "Spoljašnje mere (Š × D)" : "Outside size (W × D)"}</th><td>{e.widthMm} × {e.depthMm} mm</td></tr>
+          <tr><th scope="row">{isSr ? "Visina napred / pozadi" : "Height front / rear"}</th><td>{e.frontHeightMm} / {e.rearHeightMm} mm</td></tr>
+          <tr><th scope="row">{isSr ? "Podignuto od tla" : "Raised off the ground"}</th><td>{lift} mm</td></tr>
+          {e.interior && <tr><th scope="row">{isSr ? "Unutrašnji prostor" : "Interior"}</th><td>{e.interior.widthMm} × {e.interior.depthMm} × {e.interior.heightMm} mm</td></tr>}
+          {e.entrances.map((entrance,index)=><tr key={index}><th scope="row">{isSr?"Ulaz":"Entrance"} {index+1}</th><td>{entrance.widthMm} × {entrance.heightMm} mm, {isSr?"prag":"sill"} {entrance.sillMm} mm</td></tr>)}
+          <tr><th scope="row">{isSr ? "Komore" : "Chambers"}</th><td>{e.chambers}</td></tr>
+          <tr><th scope="row">{isSr ? "Vrsta geometrije" : "Geometry type"}</th><td>{e.schematic ? (isSr ? "šematski omotač (pretpostavka)" : "schematic envelope (assumption)") : (isSr ? "izvedeno iz kanonskih mera" : "derived from canonical dimensions")}</td></tr>
         </tbody>
       </table>
     </figure>
