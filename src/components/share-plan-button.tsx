@@ -1,6 +1,6 @@
 "use client";
 
-import {useState} from "react";
+import {useRef,useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
 
 export function SharePlanButton({
@@ -10,31 +10,32 @@ export function SharePlanButton({
   locale: AppLocale;
   title: string;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const running=useRef(false);
   const isSr = locale === "sr";
 
   async function share() {
-    const url = window.location.href;
-
-    try {
-      if (navigator.share) {
-        await navigator.share({title, url});
-        return;
+    if(running.current)return;
+    running.current=true;setBusy(true);setNotice("");
+    const url=window.location.href;
+    try{
+      if(navigator.share){
+        try{await navigator.share({title,url});return;}
+        catch(error){if(error instanceof DOMException&&error.name==="AbortError")return;}
       }
-
       await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // User cancellation or clipboard denial should not break the page.
-    }
+      setNotice(isSr?"Link kopiran.":"Link copied.");
+    }catch{
+      setNotice(isSr?"Deljenje nije uspelo. Kopirajte adresu iz pregledača.":"Sharing failed. Copy the address from your browser.");
+    }finally{running.current=false;setBusy(false);}
   }
-
   return (
-    <button type="button" className="button secondary" onClick={share}>
-      {copied
-        ? (isSr ? "Link kopiran" : "Link copied")
-        : (isSr ? "Podeli plan" : "Share plan")}
-    </button>
+    <div className="share-plan-action">
+      <button type="button" className="button secondary" disabled={busy} onClick={()=>void share()}>
+        {isSr?"Podeli plan":"Share plan"}
+      </button>
+      <p className="export-notice" role="status">{notice}</p>
+    </div>
   );
 }
