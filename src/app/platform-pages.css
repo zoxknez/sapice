@@ -513,3 +513,34 @@
 @media screen and (max-width: 640px) {
   .practical-preview-canvas { height: clamp(220px, 46dvh, 360px); }
 }
+
+
+/* Preserve the scale of technical labels on narrow displays; only the drawing scrolls. */
+.practical-drawing-scroll, .sheet-diagram-scroll {
+  min-width: 0; max-width: 100%; overflow-x: auto;
+  overscroll-behavior-inline: contain; scrollbar-width: thin;
+}
+.practical-drawing-scroll:focus-visible, .sheet-diagram-scroll:focus-visible {
+  outline: 2px solid var(--accent-dark); outline-offset: 2px;
+}
+.practical-drawing-scroll-hint { display: none; }
+.practical-drawing .drawing-dimension text { font-size: 12px; }
+.practical-drawing .drawing-label, .practical-drawing .drawing-note { font-size: 11px; }
+.part-outline-downloads ul { padding-inline-start: 0; list-style: none; }
+.part-outline-downloads li { display: flex; gap: 8px; align-items: stretch; margin-block: 8px; }
+.part-outline-downloads li button:first-child { flex: 1; min-width: 0; text-align: start; overflow-wrap: anywhere; }
+.part-outline-downloads li button { min-height: 44px; }
+@media screen and (max-width: 768px) {
+  .practical-drawing { padding: 12px; }
+  .practical-drawing-scroll-hint { display: block; font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+  .practical-drawing-scroll > svg { display: block; min-width: 860px; }
+  .sheet-diagram-scroll > svg { min-width: 520px; }
+  .practical-sheet-list figure, .sheet-card { min-width: 0; }
+  .drawing-text-equivalent { table-layout: fixed; font-size: 14px; }
+  .drawing-text-equivalent th, .drawing-text-equivalent td { padding: 10px 8px; overflow-wrap: anywhere; }
+}
+@media print {
+  .practical-drawing-scroll, .sheet-diagram-scroll { overflow: visible; }
+  .practical-drawing-scroll > svg, .sheet-diagram-scroll > svg { min-width: 0; width: 100%; }
+  .practical-drawing-scroll-hint, .part-outline-downloads { display: none; }
+}
