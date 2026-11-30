@@ -35,11 +35,11 @@ export function PwaRegistration({locale}: {locale: AppLocale}) {
   if (!isOffline || dismissed) return null;
 
   return (
-    <div className="offline-status" role="status" aria-live="polite">
-      <span>
+    <div className="offline-status">
+      <span role="status" aria-live="polite">
         {locale === "sr"
-          ? "Deluje da ste van mreže. Trenutna stranica ostaje dostupna; povežite se za najnovije izmene."
-          : "You appear to be offline. This page remains available; reconnect to get the latest changes."}
+          ? "Deluje da ste van mreže. Trenutno učitani sadržaj može ostati dostupan; povežite se za najnovije izmene."
+          : "You appear to be offline. Currently loaded content may remain available; reconnect to get the latest changes."}
       </span>
       <button
         type="button"
