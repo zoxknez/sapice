@@ -3499,3 +3499,30 @@ main:focus { outline: none; }
   .prototype-actions > button { min-height: 44px; white-space: normal; }
   .build-focus-card { overflow-y: auto; overscroll-behavior: contain; }
 }
+
+
+/* Dynamic sticky offsets for keyboard focus, hash navigation and enlarged text. */
+@media screen {
+  :root { --site-sticky-height: 79px; --model-sticky-height: 0px; }
+  html { scroll-padding-top: calc(var(--site-sticky-height) + var(--model-sticky-height) + 12px); }
+  section[id], .compare-panel { scroll-margin-top: 0; }
+  .model-subnav { top: var(--site-sticky-height); }
+  .model-subnav .shell { scroll-padding-inline: 8px; }
+  .model-subnav a:focus-visible { outline-offset: 0; }
+  .model-subnav a { padding-block: 6px; }
+  .offline-status { grid-template-columns: minmax(0, 1fr) 44px; }
+  .offline-status button { width: 44px; height: 44px; }
+  .offline-status span { min-width: 0; overflow-wrap: anywhere; }
+  .skip-link { max-width: calc(100% - 20px); overflow-wrap: anywhere; }
+}
+@media screen and (max-width: 640px) {
+  :root { --site-sticky-height: 69px; }
+  .offline-status {
+    position: relative; z-index: auto; left: auto; bottom: auto;
+    width: calc(100% - 28px); margin: 10px auto; transform: none;
+  }
+}
+@media screen and (max-height: 440px) and (max-width: 1100px) {
+  :root { --site-sticky-height: 0px; --model-sticky-height: 0px; }
+  .model-subnav { top: auto; }
+}
