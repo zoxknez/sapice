@@ -74,9 +74,23 @@ export function MobileNav({
       }
       if (event.target instanceof Node && !details.contains(event.target)) details.open = false;
     };
+    const header=detailsRef.current?.closest(".site-header");
+    const root=document.documentElement;
+    const syncHeight=()=>{
+      const height=header&&getComputedStyle(header).position==="sticky"?Math.ceil(header.getBoundingClientRect().height):0;
+      root.style.setProperty("--site-sticky-height",height+"px");
+      if(detailsRef.current?.open&&getComputedStyle(detailsRef.current).display==="none")detailsRef.current.open=false;
+    };
+    const observer=typeof ResizeObserver!=="undefined"&&header?new ResizeObserver(syncHeight):null;
+    if(header)observer?.observe(header);
+    syncHeight();
+    window.addEventListener("resize",syncHeight);
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);
     return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize",syncHeight);
+      root.style.removeProperty("--site-sticky-height");
       document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", close);
     };
@@ -90,7 +104,10 @@ export function MobileNav({
         <span />
       </summary>
       <nav aria-label={label} onClick={event=>{
-        if(event.target instanceof Element&&event.target.closest("a")&&detailsRef.current)detailsRef.current.open=false;
+        if(event.target instanceof Element&&event.target.closest("a")&&detailsRef.current&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
+          detailsRef.current.open=false;
+          if(event.detail===0)detailsRef.current.querySelector("summary")?.focus({preventScroll:true});
+        }
       }}>
         <NavLinks links={links} />
       </nav>
