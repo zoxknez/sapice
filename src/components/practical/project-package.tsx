@@ -1,5 +1,6 @@
 "use client";
-import {useState} from "react";
+import {useRef,useState} from "react";
+import {downloadBlob} from "@/lib/download-blob";
 import type {CompiledPracticalModel} from "@/lib/practical/compiler";
 import type {AppLocale} from "@/i18n/routing";
 import {emptyPriceProfile,parsePriceProfile,priceProfileStorageKey} from "@/lib/catalog/budget";
@@ -10,16 +11,18 @@ import {panelAssembly} from "@/lib/practical/panel-assembly";
 export function ProjectPackage({compiled,locale}:{compiled:CompiledPracticalModel;locale:AppLocale}){
   const sr=locale==="sr";
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+  const running=useRef(false);
   function downloadPdf(){
+    if(running.current)return;
     try{
       const blob=new Blob([projectReport(compiled,locale)],{type:"application/pdf"});
-      const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="sapice-"+compiled.model.slug+"-"+compiled.planFingerprint+"-summary.pdf";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+      downloadBlob("sapice-"+compiled.model.slug+"-"+compiled.planFingerprint+"-summary.pdf",blob);
       setNotice(sr?"PDF pregled generisan.":"PDF summary generated.");
     }catch{setNotice(sr?"PDF nije generisan.":"PDF generation failed.");}
   }
   async function exportPackage(keepLocal=false){
-    if(busy)return;
-    setBusy(true);setNotice("");
+    if(running.current)return;
+    running.current=true;setBusy(true);setNotice("");
     try{
       let profile=emptyPriceProfile;
       try{const raw=localStorage.getItem(priceProfileStorageKey);if(raw)profile=parsePriceProfile(JSON.parse(raw));}catch{/* no prices */}
@@ -45,12 +48,11 @@ export function ProjectPackage({compiled,locale}:{compiled:CompiledPracticalMode
       if(keepLocal){
         await saveArchive(compiled.model.slug+"-"+compiled.planFingerprint+"-"+locale,filename,locale,blob);
       }else{
-        const url=URL.createObjectURL(blob);
-        const a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+        downloadBlob(filename,blob);
       }
-      setNotice(missingGlb?(sr?"Paket generisan bez GLB-a (izvoz nije uspeo).":"Package generated without GLB (export failed)."):(keepLocal?(sr?"Paket sačuvan u lokalnom arhivu.":"Package saved in local vault."):(sr?"Paket generisan.":"Package generated.")));
+      setNotice((keepLocal?(sr?"Paket sačuvan u lokalnom arhivu.":"Package saved in local vault."):(sr?"Preuzimanje paketa pokrenuto.":"Package download initiated."))+(missingGlb?(sr?" Bez GLB-a (izvoz nije uspeo).":" Without GLB (export failed)."):""));
     }catch{setNotice(sr?"Paket nije generisan.":"Package generation failed.");}
-    finally{setBusy(false);}
+    finally{running.current=false;setBusy(false);}
   }
   return <div className="budget-panel">
     <h3>{sr?"Kompletan paket projekta":"Complete project package"}</h3>
