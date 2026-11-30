@@ -20,7 +20,7 @@ export function PracticalSheets({groups, locale}: {groups: NestingGroup[]; local
                 const scale = 300 / sheet.widthMm;
                 return (
                   <figure key={sheet.index}>
-                    <div className="sheet-diagram-scroll" tabIndex={0} role="region" aria-label={isSr?`Raspored ploče ${sheet.index+1}, horizontalno skrolovanje`:`Sheet ${sheet.index+1} layout, horizontal scrolling`}>
+                    <div className="sheet-diagram-scroll" tabIndex={0} role="region" aria-label={isSr?`${material.nameSr} ${group.thicknessMm} mm: raspored ploče ${sheet.index+1}, horizontalno skrolovanje`:`${material.nameEn} ${group.thicknessMm} mm: sheet ${sheet.index+1} layout, horizontal scrolling`}>
                     <svg viewBox={`0 0 ${sheet.widthMm * scale} ${sheet.heightMm * scale}`} role="img"
                       aria-label={isSr
                         ? `Ploča ${sheet.index + 1}: ${sheet.parts.length} delova, iskorišćenost ${Math.round(sheet.materialUtilization * 100)}%`
@@ -28,7 +28,7 @@ export function PracticalSheets({groups, locale}: {groups: NestingGroup[]; local
                       <rect x="0" y="0" width={sheet.widthMm * scale} height={sheet.heightMm * scale} className="sheet-stock" />
                       {sheet.parts.map((part) => (
                         <g key={part.partId}>
-                          <title>{part.partId} · {part.widthMm} × {part.heightMm} mm · X {part.x}, Y {part.y} mm</title>
+                          <title>{`${part.partId} · ${part.widthMm} × ${part.heightMm} mm · X ${part.x}, Y ${part.y} mm`}</title>
                           <rect x={part.x * scale} y={part.y * scale} width={part.widthMm * scale} height={part.heightMm * scale} className="sheet-part" />
                           {part.widthMm * scale > Math.max(46,part.partId.length*4.5+8) && part.heightMm * scale > 14 && (
                             <text x={(part.x + part.widthMm / 2) * scale} y={(part.y + part.heightMm / 2) * scale + 3} textAnchor="middle" className="sheet-part-label">

@@ -1,4 +1,4 @@
-import {z} from "zod";
+import {z} from "@/lib/zod";
 import {designClassValues, seasonValues, structureTypeValues, constructionFamilyValues, calculationCoverageValues, difficultyValues, toolValues, budgetClassValues, exposureRequirementValues} from "@/lib/catalog/taxonomy-core";
 
 export * from "@/lib/catalog/taxonomy-core";

@@ -32,6 +32,25 @@ export function socialImage(locale: AppLocale): SocialImage {
   };
 }
 
+const META_DESCRIPTION_MAX = 160;
+
+/**
+ * Search-snippet description: whitespace collapsed, an optional suffix kept intact (for example the
+ * dimensions that distinguish size variants) and the text shortened at a word boundary.
+ */
+export function metaDescription(text: string, suffix = "", max = META_DESCRIPTION_MAX): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const tail = suffix.replace(/\s+/g, " ").trim();
+  const room = max - (tail ? tail.length + 1 : 0);
+  let body = clean;
+  if (body.length > room) {
+    const cut = body.slice(0, Math.max(0, room - 1));
+    const boundary = cut.lastIndexOf(" ");
+    body = (boundary > room * 0.6 ? cut.slice(0, boundary) : cut).replace(/[\s,.;:–—-]+$/u, "") + "…";
+  }
+  return tail ? `${body} ${tail}` : body;
+}
+
 export function openGraphLocale(locale: AppLocale) {
   return {
     locale: locale === "sr" ? "sr_RS" : "en_US",

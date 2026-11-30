@@ -27,6 +27,6 @@ export function EnvironmentScreen({locale}: {locale: AppLocale}) {
     {field("volume", sr ? "Slobodna zapremina (m³)" : "Clear volume (m³)")}
     <p role="status">{ach === null ? (sr ? "Protok i zapremina nisu poznati." : "Flow and volume are unknown.") : `${format(ach)} h⁻¹ (ACH)`}</p>
     <p className="metric-disclaimer">{sr ? "ACH = protok / zapremina. Ne određuje potreban protok, dimenziju otvora niti bezbednu izmenu vazduha za životinje. Proverite vlagu, miris, kondenzaciju i promaju na mestu; ne zatvarajte ventilaciju ili ulaz." : "ACH = flow / volume. Does not prescribe a flow, opening size or safe ventilation rate for animals. Inspect moisture, odor, condensation and drafts on site; do not seal ventilation or entrances."}</p>
-    <p><a href="https://www.npl.co.uk/resources/q-a/dew-point-and-relative-humidity" target="_blank" rel="noreferrer">NPL · Magnus</a> · <a href="https://www.gov.uk/government/publications/animal-activities-licensing-guidance-for-local-authorities/dog-kennel-boarding-licensing-statutory-guidance-for-local-authorities" target="_blank" rel="noreferrer">GOV.UK · ventilation</a></p>
+    <p><a className="standalone-link" href="https://www.npl.co.uk/resources/q-a/dew-point-and-relative-humidity" target="_blank" rel="noreferrer">NPL · Magnus</a> · <a href="https://www.gov.uk/government/publications/animal-activities-licensing-guidance-for-local-authorities/dog-kennel-boarding-licensing-statutory-guidance-for-local-authorities" target="_blank" rel="noreferrer">GOV.UK · ventilation</a></p>
   </div>;
 }

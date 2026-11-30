@@ -47,7 +47,7 @@ export function ShelterRegistryBoard({entries,locale}:{entries:CatalogEntry[];lo
      }finally{setScanning(false);}
    }}/></label>
    <p>{sr?"Fotografija se obrađuje lokalno. Podrška zavisi od pregledača; ručni unos je uvek dostupan.":"Photo is processed locally. Browser support varies; manual entry is always available."}</p>
-   <p><a href="/offline-inspection.html">{sr?"Otvori offline pregled registra":"Open offline registry inspection view"}</a></p>
+   <p><a className="standalone-link" href="/offline-inspection.html">{sr?"Otvori offline pregled registra":"Open offline registry inspection view"}</a></p>
    <label><span>{sr?"Sačuvana skloništa":"Saved shelters"} ({registry.shelters.length}/250)</span><select value={selected} onChange={e=>{setSelected(e.target.value);setNote("");}}><option value="">—</option>{registry.shelters.map(s=><option value={s.id} key={s.id}>{s.name} · {s.id.slice(0,8)}</option>)}</select></label>
    {item&&<div key={item.id}>
     <h3>{item.name}</h3><p><code>{shelterPayload(item.id)}</code></p><p>{item.slug} · {item.fingerprint} {current?.planFingerprint!==item.fingerprint&&(sr?" · druga verzija ili model nedostaje":" · different version or missing model")}</p>

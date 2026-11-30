@@ -80,7 +80,7 @@ export function ModelValidationPanel({
             <strong>v{compiled.compilerVersion}</strong>
           </div>
           <div>
-            <span>{isSr ? "Plan ID" : "Plan ID"}</span>
+            <span>{isSr ? "ID plana" : "Plan ID"}</span>
             <strong><code>{compiled.planFingerprint}</code></strong>
           </div>
           <div>

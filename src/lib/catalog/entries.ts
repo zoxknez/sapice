@@ -128,9 +128,9 @@ const engineeredLineMaterial: Record<string, string> = {
 
 const engineeredUnit: Record<string, BomUnit> = {sheet: "SHEET", m2: "AREA_M2", m: "LINEAR_M", item: "PIECE"};
 
-export const allCoverage: CalculationCoverage[] = ["GEOMETRY", "BOM", "CUT_LIST", "NESTING", "THERMAL_TRANSMISSION", "COST", "THREE_D", "DRAWING", "BUILD_GUIDE"];
+const allCoverage: CalculationCoverage[] = ["GEOMETRY", "BOM", "CUT_LIST", "NESTING", "THERMAL_TRANSMISSION", "COST", "THREE_D", "DRAWING", "BUILD_GUIDE"];
 
-export function engineeredEntry(model: ShelterModel): CatalogEntry {
+function engineeredEntry(model: ShelterModel): CatalogEntry {
   const compiled = compileShelterModel(model);
   const lines = costLinesForCompiled(compiled);
   return {
@@ -198,7 +198,7 @@ function reusedCategory(materialId: string) {
   return material ? ["REUSED_WOOD", "SALVAGE", "CONTAINER", "PAPER"].includes(material.category) : false;
 }
 
-export function practicalEntry(model: PracticalModel): CatalogEntry {
+function practicalEntry(model: PracticalModel): CatalogEntry {
   const compiled = compilePracticalModel(model);
   const params = model.params;
   const insulation =

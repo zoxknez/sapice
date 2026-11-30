@@ -2,6 +2,7 @@
 
 import {useEffect, useMemo, useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
+import {formatMoney} from "@/lib/currency";
 import {Link} from "@/i18n/navigation";
 import type {CatalogEntry} from "@/lib/catalog/entries";
 import {packBatch, packCutParts, type NestablePart} from "@/lib/nesting";
@@ -9,6 +10,7 @@ import {emptyPriceProfile, parsePriceProfile, priceProfileStorageKey, type Price
 import {downloadCutCsv} from "@/components/practical/cut-order";
 import {unitLabel} from "@/components/catalog/units";
 import type {MaterialOption} from "@/lib/catalog/page-data";
+import {formatDecimal} from "@/lib/number-format";
 
 /** Serbian plural for "cena": 1 cena, 2-4 cene, 5+ cena (11-14 cena). */
 function pricesWordSr(count: number) {
@@ -102,7 +104,7 @@ export function RescuePlanner({
     return {needed, units, capacity: units * entry.capacity.recommended, groups, otherLines, avgHours, perDay, days: Math.ceil(units / perDay), cost, missing};
   }, [entry, animals, maxUnits, parts, stock, materialById, hoursPerDay, profile]);
 
-  const format = (value: number) => new Intl.NumberFormat(isSr ? "sr-RS" : "en", {style: "currency", currency: profile.currency, maximumFractionDigits: profile.currency === "RSD" ? 0 : 2}).format(value);
+  const format = (value: number) => formatMoney(value, profile.currency, locale);
   const nameOf = (id: string) => {
     const [material, thickness] = id.split(":");
     const name = (isSr ? materialById[material]?.nameSr : materialById[material]?.nameEn) ?? material;
@@ -147,11 +149,12 @@ export function RescuePlanner({
       </section>
 
       {plan && entry && (
-        <section className="rescue-result" aria-live="polite">
-          <div className="rescue-summary">
+        <section className="rescue-result" aria-labelledby="rescue-result-title">
+          <h2 className="sr-only" id="rescue-result-title">{isSr ? "Plan serije" : "Batch plan"}</h2>
+          <div className="rescue-summary" role="status">
             <div><span>{isSr ? "Skloništa" : "Shelters"}</span><strong>{plan.units}</strong>{plan.units < plan.needed && <small>{isSr ? `potrebno ${plan.needed}, ograničeno na ${plan.units}` : `${plan.needed} needed, limited to ${plan.units}`}</small>}</div>
             <div><span>{isSr ? "Kapacitet" : "Capacity"}</span><strong>{plan.capacity}</strong><small>{isSr ? `za ${animals} životinja` : `for ${animals} animals`}</small></div>
-            <div><span>{isSr ? "Radnih dana (procena)" : "Working days (estimate)"}</span><strong>{plan.days}</strong><small>{isSr ? `oko ${plan.perDay.toFixed(2)} po danu` : `about ${plan.perDay.toFixed(2)} per day`}</small></div>
+            <div><span>{isSr ? "Radnih dana (procena)" : "Working days (estimate)"}</span><strong>{plan.days}</strong><small>{isSr ? `oko ${formatDecimal(plan.perDay, 2, locale)} po danu` : `about ${formatDecimal(plan.perDay, 2, locale)} per day`}</small></div>
             <div><span>{isSr ? "Trošak (vaše cene)" : "Cost (your prices)"}</span><strong>{plan.missing ? `≥ ${format(plan.cost)}` : format(plan.cost)}</strong><small>{plan.missing ? (isSr ? `nedostaje ${plan.missing} ${pricesWordSr(plan.missing)}` : `${plan.missing} prices missing`) : `${format(plan.cost / plan.units)} / ${isSr ? "sklonište" : "shelter"} · ${format(plan.cost / Math.max(1, plan.capacity))} / ${isSr ? "životinja" : "animal"}`}</small></div>
           </div>
 

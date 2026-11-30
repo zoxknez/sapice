@@ -35,8 +35,10 @@ import {compiledSourceIds} from "@/lib/provenance";
 import {costLinesForCompiled} from "@/lib/costing";
 import {modelComparisonSummaryFromCompiled, modelComparisonSummaryMap} from "@/lib/catalog-summary";
 import {animalSizeClassLabel, climateProfileLabel} from "@/lib/model-labels";
-import {openGraphLocale, siteUrl} from "@/lib/seo";
+import {metaDescription, openGraphLocale, siteUrl} from "@/lib/seo";
+import {catalogEntry} from "@/lib/catalog/entries";
 import {modelDescription, modelName} from "@/lib/model-presentation";
+import {formatDecimal} from "@/lib/number-format";
 
 const thermalLimitationCopy = {
   "No validated entrance infiltration model": {
@@ -84,14 +86,16 @@ export async function generateMetadata({
     const practical = getPracticalModel(slug);
     if (!practical) return {};
     const copy = practical.translations[locale];
+    const footprint = catalogEntry(practical.slug)?.footprint;
+    const description = metaDescription(copy.description, footprint ? `${footprint.widthMm} × ${footprint.depthMm} × ${footprint.heightMm} mm.` : "");
     const srPracticalPath = `/sr/modeli/${practical.slug}`;
     const enPracticalPath = `/en/models/${practical.slug}`;
     return {
       title: copy.name,
-      description: copy.description,
+      description,
       alternates: {canonical: locale === "sr" ? srPracticalPath : enPracticalPath, languages: {"sr-Latn": srPracticalPath, en: enPracticalPath, "x-default": srPracticalPath}},
-      twitter: {card: "summary_large_image", title: `${copy.name} · Šapice`, description: copy.description},
-      openGraph: {type: "article", siteName: "Šapice", url: locale === "sr" ? srPracticalPath : enPracticalPath, title: `${copy.name} · Šapice`, description: copy.description, ...openGraphLocale(locale)}
+      twitter: {card: "summary_large_image", title: `${copy.name} · Šapice`, description},
+      openGraph: {type: "article", siteName: "Šapice", url: locale === "sr" ? srPracticalPath : enPracticalPath, title: `${copy.name} · Šapice`, description, ...openGraphLocale(locale)}
     };
   }
   const srPath = `/sr/modeli/${model.slug}`;
@@ -195,7 +199,9 @@ export default async function ModelPage({params}: {params: Promise<{locale: AppL
     supply: materials.map((item) => ({
       "@type": "HowToSupply",
       name: locale === "sr" ? item.nameSr : item.nameEn,
-      requiredQuantity: `${item.netAreaM2.toFixed(2)} m² net cut area`
+      requiredQuantity: locale === "sr"
+        ? `${formatDecimal(item.netAreaM2, 2, locale)} m² neto površine krojnih delova`
+        : `${formatDecimal(item.netAreaM2, 2, locale)} m² net cut area`
     })),
     step: compiled.buildSteps.map((step, index) => ({
       "@type": "HowToStep",
@@ -326,9 +332,9 @@ export default async function ModelPage({params}: {params: Promise<{locale: AppL
               <div><dt>{locale === "sr" ? "Debljina zida" : "Wall thickness"}</dt><dd>{construction.wallThicknessMm} mm</dd></div>
               <div><dt>{locale === "sr" ? "Debljina poda" : "Floor assembly"}</dt><dd>{construction.floorThicknessMm} mm</dd></div>
               <div><dt>{locale === "sr" ? "Debljina krova" : "Roof assembly"}</dt><dd>{construction.roofThicknessMm} mm</dd></div>
-              <div><dt>{locale === "sr" ? "Vertikalna projekcija krova" : "Roof vertical projection"}</dt><dd>{compiled.interfaces.roofVerticalThicknessMm.toFixed(1)} mm</dd></div>
+              <div><dt>{locale === "sr" ? "Vertikalna projekcija krova" : "Roof vertical projection"}</dt><dd>{formatDecimal(compiled.interfaces.roofVerticalThicknessMm, 1, locale)} mm</dd></div>
               <div><dt>{locale === "sr" ? "Čista zidna visina napred/pozadi" : "Clear wall height front/rear"}</dt><dd>{compiled.interfaces.wallFrontHeightMm.toFixed(0)} / {compiled.interfaces.wallRearHeightMm.toFixed(0)} mm</dd></div>
-              <div><dt>{locale === "sr" ? "Nagib krova" : "Roof angle"}</dt><dd>{(roof.angleRad * 180 / Math.PI).toFixed(1)}°</dd></div>
+              <div><dt>{locale === "sr" ? "Nagib krova" : "Roof angle"}</dt><dd>{formatDecimal((roof.angleRad * 180 / Math.PI), 1, locale)}°</dd></div>
             </dl>
           </div>
         </div>
@@ -352,18 +358,18 @@ export default async function ModelPage({params}: {params: Promise<{locale: AppL
           <div className="thermal-grid">
             <div>
               <span>{locale === "sr" ? "U-vrednost zida · nominalno" : "Wall U · nominal"}</span>
-              <strong>{thermal.wallU.toFixed(2)} W/m²K</strong>
-              <small>{thermal.wallURange[0].toFixed(2)}–{thermal.wallURange[1].toFixed(2)} W/m²K</small>
+              <strong>{formatDecimal(thermal.wallU, 2, locale)} W/m²K</strong>
+              <small>{formatDecimal(thermal.wallURange[0], 2, locale)}–{formatDecimal(thermal.wallURange[1], 2, locale)} W/m²K</small>
             </div>
             <div>
               <span>{locale === "sr" ? "U poda · nominalno" : "Floor U · nominal"}</span>
-              <strong>{thermal.floorU.toFixed(2)} W/m²K</strong>
-              <small>{thermal.floorURange[0].toFixed(2)}–{thermal.floorURange[1].toFixed(2)} W/m²K</small>
+              <strong>{formatDecimal(thermal.floorU, 2, locale)} W/m²K</strong>
+              <small>{formatDecimal(thermal.floorURange[0], 2, locale)}–{formatDecimal(thermal.floorURange[1], 2, locale)} W/m²K</small>
             </div>
             <div>
               <span>{locale === "sr" ? "U krova · nominalno" : "Roof U · nominal"}</span>
-              <strong>{thermal.roofU.toFixed(2)} W/m²K</strong>
-              <small>{thermal.roofURange[0].toFixed(2)}–{thermal.roofURange[1].toFixed(2)} W/m²K</small>
+              <strong>{formatDecimal(thermal.roofU, 2, locale)} W/m²K</strong>
+              <small>{formatDecimal(thermal.roofURange[0], 2, locale)}–{formatDecimal(thermal.roofURange[1], 2, locale)} W/m²K</small>
             </div>
             <div>
               <span>{locale === "sr" ? "Poređenje ΔT" : "ΔT comparison"}</span>
@@ -379,22 +385,22 @@ export default async function ModelPage({params}: {params: Promise<{locale: AppL
           <div className="surface-resistance-grid">
             <div>
               <span>{locale === "sr" ? "Rsi zida" : "Wall Rsi"}</span>
-              <strong>{thermal.surfaceResistances.wallRsi.toFixed(2)} m²K/W</strong>
+              <strong>{formatDecimal(thermal.surfaceResistances.wallRsi, 2, locale)} m²K/W</strong>
               <small>{locale === "sr" ? "horizontalni tok" : "horizontal heat flow"}</small>
             </div>
             <div>
               <span>{locale === "sr" ? "Rsi krova" : "Roof Rsi"}</span>
-              <strong>{thermal.surfaceResistances.roofRsi.toFixed(2)} m²K/W</strong>
+              <strong>{formatDecimal(thermal.surfaceResistances.roofRsi, 2, locale)} m²K/W</strong>
               <small>{locale === "sr" ? "tok naviše" : "upward heat flow"}</small>
             </div>
             <div>
               <span>{locale === "sr" ? "Rsi poda" : "Floor Rsi"}</span>
-              <strong>{thermal.surfaceResistances.floorRsi.toFixed(2)} m²K/W</strong>
+              <strong>{formatDecimal(thermal.surfaceResistances.floorRsi, 2, locale)} m²K/W</strong>
               <small>{locale === "sr" ? "tok naniže" : "downward heat flow"}</small>
             </div>
             <div>
               <span>Rse</span>
-              <strong>{thermal.surfaceResistances.rse.toFixed(2)} m²K/W</strong>
+              <strong>{formatDecimal(thermal.surfaceResistances.rse, 2, locale)} m²K/W</strong>
               <small>ISO 6946 · v{thermal.methodVersion}</small>
             </div>
           </div>
@@ -428,7 +434,7 @@ export default async function ModelPage({params}: {params: Promise<{locale: AppL
             {materials.map((item) => (
               <div key={item.id}>
                 <strong>{locale === "sr" ? item.nameSr : item.nameEn}</strong>
-                <span>{item.netAreaM2.toFixed(2)} m²</span>
+                <span>{formatDecimal(item.netAreaM2, 2, locale)} m²</span>
                 <span>
                   {locale === "sr"
                     ? "neto površina stvarnih krojnih delova"

@@ -4,6 +4,7 @@ import type {AppLocale} from "@/i18n/routing";
 import type {CatalogEntry} from "@/lib/catalog/entries";
 import {writeLocalSnapshot,isCurrentSnapshot} from "@/lib/local-snapshot";
 import {Link} from "@/i18n/navigation";
+import {formatMoney} from "@/lib/currency";
 import {currencies,kinds,parseProjects,projectStorageKey,maintenanceTotal,dateStatus,validDate,validCost,type SavedProject,type MaintenanceEntry} from "@/lib/catalog/local-projects";
 
 const labels={INSPECTION:["Pregled","Inspection"],CLEANING:["Čišćenje","Cleaning"],REPAIR:["Popravka","Repair"],BEDDING:["Zamena posteljine","Bedding replacement"],OTHER:["Ostalo","Other"]};
@@ -22,7 +23,7 @@ function ProjectCard({project,entry,locale,update,remove}:{project:SavedProject;
     {outdated&&<p role="status">{sr?"Model je promenjen ili uklonjen. Beleške ostaju uz originalni otisak plana; ne prenose se na novu verziju.":"Model changed or was removed. Notes remain attached to the original fingerprint, not transferred to the new version."}</p>}
     <label><span>{sr?"Sledeći pregled (lični podsetnik)":"Next inspection (personal reminder)"}</span><input type="date" value={project.nextCheck} onChange={e=>{if(!e.target.value||validDate(e.target.value))update({...project,nextCheck:e.target.value});}}/></label>
     <p>{statusLabel} · {sr?"Rok se proverava kada otvorite stranicu, bez obaveštenja u pozadini.":"Date is checked when you open the page, without background notifications."}</p>
-    <p>{sr?"Evidentirani troškovi održavanja":"Recorded maintenance costs"}: {total.known.toLocaleString(sr?"sr-RS":"en",{style:"currency",currency:project.currency})} · {total.unknown} {sr?"bez unete cene":"without cost"}</p>
+    <p>{sr?"Evidentirani troškovi održavanja":"Recorded maintenance costs"}: {formatMoney(total.known,project.currency,locale)} · {total.unknown} {sr?"bez unete cene":"without cost"}</p>
     <details><summary>{sr?"Evidencija održavanja":"Maintenance log"} ({project.logs.length})</summary>
       {project.logs.length>0&&<ul>{[...project.logs].sort((a,b)=>b.date.localeCompare(a.date)).map(log=><li key={log.id}><strong>{log.date} · {labels[log.kind][sr?0:1]}</strong><p>{log.note}</p><small>{log.cost===""?(sr?"Cena nepoznata":"Cost unknown"):log.cost+" "+project.currency}</small></li>)}</ul>}
       <label><span>{sr?"Datum":"Date"}</span><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>

@@ -53,7 +53,6 @@ export const calculationCoverageValues = [
   "BUILD_GUIDE"
 ] as const;
 export type CalculationCoverage = (typeof calculationCoverageValues)[number];
-export const calculationCoverages = calculationCoverageValues;
 
 export const difficultyValues = ["NONE", "BASIC", "INTERMEDIATE", "ADVANCED", "WORKSHOP"] as const;
 export type Difficulty = (typeof difficultyValues)[number];

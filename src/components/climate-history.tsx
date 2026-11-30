@@ -64,6 +64,6 @@ export function ClimateHistory({locale}:{locale:AppLocale}) {
       <div style={{overflowX:"auto"}} tabIndex={0} role="region" aria-label={sr?"Tabela klimatskih podataka":"Climate data table"}><table><thead><tr><th>{sr?"Veličina":"Parameter"}</th><th>Min</th><th>Max</th><th>{sr?"Prosek":"Mean"}</th><th>{sr?"Validni / kalendarski dani":"Valid / calendar days"}</th></tr></thead><tbody>{result.map(item=><tr key={item.key}><th scope="row">{labels[item.key][sr?0:1]} ({labels[item.key][2]})</th><td>{f(item.min)}</td><td>{f(item.max)}</td><td>{f(item.mean)}</td><td>{item.valid}/{item.expected}</td></tr>)}</tbody></table></div>
       <p>{sr?"Podaci o snegu, udarima vetra i lokalnim uslovima nisu obuhvaćeni. Proveriti zaklon, senku i suvu podlogu na terenu.":"Snow loads, wind gusts and site conditions are not covered. Check shelter, shade and dry ground on site."}</p>
     </div>}
-    <p><a href="https://power.larc.nasa.gov/docs/services/api/temporal/daily/" target="_blank" rel="noreferrer">NASA POWER · Daily API</a></p>
+    <p><a className="standalone-link" href="https://power.larc.nasa.gov/docs/services/api/temporal/daily/" target="_blank" rel="noreferrer">NASA POWER · Daily API</a></p>
   </section>;
 }

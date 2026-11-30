@@ -90,7 +90,7 @@ function VariantEditor({model,locale}:{model:PracticalModel;locale:AppLocale}) {
         <h3>{sr?"Radni nacrt - nije odobren za izradu":"Working draft - not approved for construction"}</h3>
         <p><code>{result.plan.planFingerprint}</code> · {result.plan.compilerVersion}</p>
         <p>{sr?"Proračun je ponovljiv; ovo nije potvrda nosivosti, bezbednosti ili dobrobiti životinje. Proveriti sve spojeve, ventilaciju i ulaz.":"The calculation is reproducible; this does not establish structural capacity, safety or animal welfare. Review every joint, ventilation and entrance."}</p>
-        {reference.ok&&<table><thead><tr><th>{sr?"Poređenje":"Comparison"}</th><th>{sr?"Original":"Original"}</th><th>{sr?"Varijanta":"Variant"}</th></tr></thead><tbody>
+        {reference.ok&&<table><thead><tr><th>{sr?"Poređenje":"Comparison"}</th><th>{sr?"Osnovni model":"Original"}</th><th>{sr?"Varijanta":"Variant"}</th></tr></thead><tbody>
           {(["widthMm","depthMm","heightMm"] as const).map(k=><tr key={k}><th>{k} (mm)</th><td>{reference.plan.envelope.interior?.[k]??"—"}</td><td>{result.plan.envelope.interior?.[k]??"—"}</td></tr>)}
           {(["wall","floor","roof"] as const).map(k=><tr key={k}><th>U · {k} (W/m²K)</th><td>{reference.plan.thermal.assemblies.find(a=>a.kind===k)?.uValueWm2K??"—"}</td><td>{result.plan.thermal.assemblies.find(a=>a.kind===k)?.uValueWm2K??"—"}</td></tr>)}
         </tbody></table>}

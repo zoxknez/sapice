@@ -4,9 +4,12 @@ import {useEffect, useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
 import type {CostLine} from "@/lib/costing";
 import {costLineCopy} from "@/lib/model-presentation";
+import {estimateCostLines, parseCostDraft} from "@/lib/cost-estimate";
+import {currencies, formatMoney, isCurrency, type Currency} from "@/lib/currency";
+import {formatDecimal} from "@/lib/number-format";
 
-type Currency = "RSD" | "EUR" | "USD" | "GBP";
 type PriceMap = Record<string, number>;
+const MAX_UNIT_PRICE = 1e9;
 
 function unitLabel(unit: "sheet" | "m2" | "m" | "item", locale: AppLocale, quantity: number) {
   if (unit === "sheet") {
@@ -45,15 +48,15 @@ export function CostCalculator({
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
-      const raw = window.localStorage.getItem(`sapice:cost:${modelId}`);
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw) as {currency?: Currency; prices?: PriceMap};
-          if (parsed.currency) setCurrency(parsed.currency);
-          if (parsed.prices) setPrices(parsed.prices);
-        } catch {
-          // Invalid local draft is ignored.
+      try {
+        const raw = window.localStorage.getItem(`sapice:cost:${modelId}`);
+        if (raw) {
+          const draft = parseCostDraft(JSON.parse(raw));
+          setCurrency(draft.currency);
+          setPrices(draft.prices);
         }
+      } catch {
+        // Unreadable storage or an invalid local draft is ignored.
       }
       setHydrated(true);
     }, 0);
@@ -63,24 +66,26 @@ export function CostCalculator({
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(
-      `sapice:cost:${modelId}`,
-      JSON.stringify({currency, prices})
-    );
+    try {
+      window.localStorage.setItem(
+        `sapice:cost:${modelId}`,
+        JSON.stringify({currency, prices})
+      );
+    } catch {
+      // Private mode or full storage: the estimate still works for this visit.
+    }
   }, [currency, prices, modelId, hydrated]);
 
-  const total = lines.reduce((sum, line) => {
-    const price = prices[line.id] ?? 0;
-    return sum + line.quantity * price;
-  }, 0);
-  const pricedCount = lines.filter((line) => (prices[line.id] ?? 0) > 0).length;
+  const estimate = estimateCostLines(lines, prices);
+  const {pricedCount, missingCount, pricedTotal, complete} = estimate;
   const pricedPercent = lines.length === 0 ? 0 : Math.round((pricedCount / lines.length) * 100);
-
-  const formatter = new Intl.NumberFormat(locale === "sr" ? "sr-RS" : "en", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: currency === "RSD" ? 0 : 2
-  });
+  const money = (value: number) => formatMoney(value, currency, locale);
+  const quantityFormat = (line: CostLine) => formatDecimal(line.quantity, line.unit === "item" || line.unit === "sheet" ? 0 : 2, locale);
+  const totalLabel = complete
+    ? (isSr ? "Procena na osnovu unetih cena" : "Estimate from entered prices")
+    : pricedCount === 0
+      ? (isSr ? "Procena nije moguća bez cena" : "No estimate without prices")
+      : (isSr ? `Delimična procena — bez cene: ${missingCount} / ${lines.length}` : `Partial estimate — unpriced: ${missingCount} / ${lines.length}`);
 
   return (
     <section className="section cost-section" id="cost">
@@ -100,41 +105,54 @@ export function CostCalculator({
         <div className="cost-toolbar">
           <label>
             <span>{isSr ? "Valuta" : "Currency"}</span>
-            <select value={currency} onChange={(event) => setCurrency(event.target.value as Currency)}>
-              <option value="RSD">RSD</option>
-              <option value="EUR">EUR</option>
-              <option value="USD">USD</option>
-              <option value="GBP">GBP</option>
+            <select
+              value={currency}
+              aria-describedby="cost-currency-note"
+              onChange={(event) => {
+                const next = event.target.value;
+                if (!isCurrency(next)) return;
+                if (Object.keys(prices).length > 0 && !window.confirm(isSr ? "Promena valute briše unete cene. Nastaviti?" : "Changing currency clears entered prices. Continue?")) return;
+                setCurrency(next);
+                setPrices({});
+              }}
+            >
+              {currencies.map((code) => <option key={code} value={code}>{code}</option>)}
             </select>
           </label>
           <div className="cost-progress" role="status" aria-live="polite">
             <span>
               {isSr
-                ? `Uneto cena: ${pricedCount} / ${lines.length}`
+                ? `Unete cene: ${pricedCount} / ${lines.length}`
                 : `Prices entered: ${pricedCount} / ${lines.length}`}
             </span>
             <span className="cost-progress-track" aria-hidden="true">
               <span style={{width: `${pricedPercent}%`}} />
             </span>
           </div>
-          <button type="button" onClick={() => setPrices({})} disabled={pricedCount === 0 && Object.keys(prices).length === 0}>
+          <button type="button" onClick={() => setPrices({})} disabled={Object.keys(prices).length === 0}>
             {isSr ? "Obriši moje cene" : "Clear my prices"}
           </button>
         </div>
 
+        <p className="cost-disclaimer cost-currency-note" id="cost-currency-note">
+          {isSr
+            ? "Cene se ne preračunavaju između valuta, zato promena valute briše unete cene."
+            : "Prices are never converted between currencies, so changing the currency clears entered prices."}
+        </p>
+
         <div className="cost-table">
-          {lines.map((line) => {
+          {lines.map((line, index) => {
             const copy = costLineCopy(line, locale);
-            const lineTotal = line.quantity * (prices[line.id] ?? 0);
-            const share = total > 0 ? lineTotal / total : 0;
+            const lineTotal = estimate.lineTotals[index];
+            const share = lineTotal !== null && pricedTotal > 0 ? lineTotal / pricedTotal : 0;
             return (
-              <div className={lineTotal > 0 ? "cost-row priced" : "cost-row"} key={line.id}>
+              <div className={lineTotal !== null ? "cost-row priced" : "cost-row"} key={line.id}>
                 <div>
                   <strong>{copy.label}</strong>
                   <small>{copy.note}</small>
                 </div>
                 <span className="cost-qty">
-                  {line.quantity.toFixed(line.unit === "item" || line.unit === "sheet" ? 0 : 2)} {unitLabel(line.unit, locale, line.quantity)}
+                  {quantityFormat(line)} {unitLabel(line.unit, locale, line.quantity)}
                 </span>
                 <label>
                   <span>{isSr ? "Cena po jedinici" : "Unit price"}</span>
@@ -143,6 +161,7 @@ export function CostCalculator({
                       inputMode="decimal"
                       type="number"
                       min="0"
+                      max={MAX_UNIT_PRICE}
                       step="any"
                       value={prices[line.id] ?? ""}
                       placeholder="0"
@@ -152,7 +171,7 @@ export function CostCalculator({
                           const next = {...current};
                           const value = Number(raw);
                           if (raw === "" || !Number.isFinite(value)) delete next[line.id];
-                          else next[line.id] = Math.max(0, value);
+                          else next[line.id] = Math.min(MAX_UNIT_PRICE, Math.max(0, value));
                           return next;
                         });
                       }}
@@ -161,7 +180,9 @@ export function CostCalculator({
                   </div>
                 </label>
                 <strong className="cost-line-total">
-                  {formatter.format(lineTotal)}
+                  {lineTotal === null
+                    ? <span className="cost-unknown">{isSr ? "Cena nije uneta" : "Price not entered"}</span>
+                    : money(lineTotal)}
                   {share > 0 && (
                     <span className="cost-share" aria-label={isSr ? `${Math.round(share * 100)}% ukupne procene` : `${Math.round(share * 100)}% of the estimate`}>
                       <span style={{width: `${Math.max(2, share * 100)}%`}} />
@@ -174,8 +195,8 @@ export function CostCalculator({
         </div>
 
         <div className="cost-total">
-          <span>{isSr ? "Procena na osnovu unetih cena" : "Estimate from entered prices"}</span>
-          <strong>{formatter.format(total)}</strong>
+          <span>{totalLabel}</span>
+          <strong>{pricedCount === 0 ? (isSr ? "Nepoznato" : "Unknown") : money(pricedTotal)}</strong>
         </div>
         <p className="cost-disclaimer">
           {isSr

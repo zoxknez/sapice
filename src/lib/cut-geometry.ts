@@ -31,7 +31,7 @@ export function roundedRectangleAreaMm2(cutout: CutoutGeometry) {
   );
 }
 
-export function roundedRectanglePerimeterMm(cutout: CutoutGeometry) {
+function roundedRectanglePerimeterMm(cutout: CutoutGeometry) {
   const radius = boundedRadius(cutout);
   return (
     2 * (cutout.widthMm + cutout.heightMm) -
@@ -40,7 +40,7 @@ export function roundedRectanglePerimeterMm(cutout: CutoutGeometry) {
   );
 }
 
-export function cutGeometryGrossAreaMm2(part: CutGeometryLike) {
+function cutGeometryGrossAreaMm2(part: CutGeometryLike) {
   return (
     part.shape === "trapezoid" &&
     part.trapezoidRearHeightMm !== undefined

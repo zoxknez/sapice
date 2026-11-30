@@ -15,7 +15,7 @@ export function BuildGallery({locale}: {locale: AppLocale}) {
     </article>)}</div>}
     <h3>{sr ? "Kako prijaviti realizaciju" : "How to submit a build"}</h3>
     <p>{sr ? "Izvezite JSON evidencije sa stranice tačnog modela. Po želji otvorite javni GitHub issue sa identitetom plana, datumom, zapažanjima i fotografijama za koje imate pravo objave. Uklonite lične podatke, metapodatke fotografija i tačnu lokaciju životinja. Objavljivanje nije automatsko: održavalac pregleda i odobrava zapis." : "Export the evidence JSON from the exact model page. Optionally open a public GitHub issue with plan identity, date, observations and photos you have permission to publish. Remove personal data, image metadata and exact animal locations. Publication is not automatic: a maintainer reviews and approves records."}</p>
-    <p><a href="https://github.com/zoxknez/sapice/issues/new" target="_blank" rel="noreferrer">{sr ? "Otvori javnu prijavu na GitHub-u" : "Open a public GitHub submission"}</a></p>
+    <p><a className="standalone-link" href="https://github.com/zoxknez/sapice/issues/new" target="_blank" rel="noreferrer">{sr ? "Otvori javnu prijavu na GitHub-u" : "Open a public GitHub submission"}</a></p>
     <h3>{sr ? "Spoljni primeri i inspiracija (nisu Šapice realizacije)" : "External examples and inspiration (not Šapice builds)"}</h3>
     <ul>
       <li><a href="https://www.alleycat.org/resources/feral-cat-shelter-options-gallery/" target="_blank" rel="noreferrer">Alley Cat Allies · Community Cat Shelter Options Gallery</a></li>

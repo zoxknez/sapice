@@ -1,4 +1,4 @@
-import {z} from "zod";
+import {z} from "@/lib/zod";
 import {toolSchema} from "@/lib/catalog/taxonomy";
 
 /**
@@ -990,8 +990,4 @@ export function getLibraryMaterial(id: string) {
   const material = materialLibrary[id];
   if (!material) throw new Error(`Unknown library material: ${id}`);
   return material;
-}
-
-export function materialName(material: Pick<LibraryMaterial, "nameSr" | "nameEn">, locale: "sr" | "en") {
-  return locale === "sr" ? material.nameSr : material.nameEn;
 }

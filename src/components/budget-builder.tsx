@@ -2,6 +2,7 @@
 
 import {useEffect, useMemo, useRef, useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
+import {currencies, formatMoney, isCurrency} from "@/lib/currency";
 import {Link} from "@/i18n/navigation";
 import type {CatalogEntry} from "@/lib/catalog/entries";
 import {defaultFinderV2Criteria, matchCatalog, type FinderV2Criteria} from "@/lib/catalog/matcher";
@@ -13,6 +14,7 @@ import {RegionalPrices} from "@/components/regional-prices";
 import {readWorkshop} from "@/components/catalog/workshop-compare";
 import {unitLabel} from "@/components/catalog/units";
 import {DesignClassTag} from "@/components/catalog/badges";
+import {formatDecimal} from "@/lib/number-format";
 
 const presetsRsd = [0, 1000, 2500, 3000, 5000, 10000, 20000];
 
@@ -126,7 +128,7 @@ export function BudgetBuilder({
   }, [candidates, profile, workshop, useWorkshop, units, amount]);
 
   const frontier = useMemo(()=>paretoFrontier(results.filter(r=>r.fit==="WITHIN").map(r=>({id:r.entry.slug,values:[r.estimate.requiredPurchaseCost,r.entry.sheetWaste,r.entry.buildTimeMinutes[1]]})),3),[results]);
-  const format = (value: number) => new Intl.NumberFormat(isSr ? "sr-RS" : "en", {style: "currency", currency: profile.currency, maximumFractionDigits: profile.currency === "RSD" ? 0 : 2}).format(value);
+  const format = (value: number) => formatMoney(value, profile.currency, locale);
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const within = results.filter((result) => result.fit === "WITHIN").length;
 
@@ -136,8 +138,8 @@ export function BudgetBuilder({
         {storageNotice&&<p role="status" className="warn-text">{storageNotice}</p>}
         <label>
           <span>{isSr ? "Valuta" : "Currency"}</span>
-          <select value={profile.currency} onChange={(event) => {if(!Object.keys(profile.prices).length||window.confirm(isSr?"Promena valute briše aktivne cene. Nastaviti?":"Changing currency clears active prices. Continue?"))setProfile({version: 1, currency: event.target.value as PriceProfile["currency"], prices: {}});}}>
-            {(["RSD", "EUR", "USD", "GBP"] as const).map((currency) => <option key={currency} value={currency}>{currency}</option>)}
+          <select value={profile.currency} onChange={(event) => {if(!Object.keys(profile.prices).length||window.confirm(isSr?"Promena valute briše aktivne cene. Nastaviti?":"Changing currency clears active prices. Continue?"))setProfile({version: 1, currency: isCurrency(event.target.value) ? event.target.value : profile.currency, prices: {}});}}>
+            {currencies.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
           </select>
         </label>
         <fieldset className="amount-presets">
@@ -210,7 +212,7 @@ export function BudgetBuilder({
         <details className="budget-panel"><summary>{isSr?"Pareto poređenje u okviru budžeta":"Pareto comparison within budget"}</summary>
           <p>{isSr?"Prikazuje nedominirane modele među rezultatima koji imaju kompletnu cenu, procenu otpada ploča i gornju plansku procenu vremena. Sva tri kriterijuma se minimizuju; modeli sa nepoznatim vrednostima se izostavljaju. Otpad je po originalnom rasporedu, vreme nije izmereno.":"Shows non-dominated models among within-budget results with complete prices, sheet waste and upper planning time. All three objectives are minimized; unknown values are excluded. Waste refers to the original layout, time is not measured."}</p>
           <p>{isSr?"Izostavljeno zbog nepoznatih podataka":"Excluded for unknown values"}: {frontier.excluded.length}</p>
-          <ul>{results.filter(r=>frontier.frontier.includes(r.entry.slug)).map(r=><li key={r.entry.slug}><Link href={{pathname:"/models/[slug]",params:{slug:r.entry.slug}}}>{isSr?r.entry.nameSr:r.entry.nameEn}</Link> · {format(r.estimate.requiredPurchaseCost)} · {((r.entry.sheetWaste??0)*100).toFixed(1)}% · {r.entry.buildTimeMinutes[1]} min</li>)}</ul>
+          <ul>{results.filter(r=>frontier.frontier.includes(r.entry.slug)).map(r=><li key={r.entry.slug}><Link href={{pathname:"/models/[slug]",params:{slug:r.entry.slug}}}>{isSr?r.entry.nameSr:r.entry.nameEn}</Link> · {format(r.estimate.requiredPurchaseCost)} · {formatDecimal(((r.entry.sheetWaste??0)*100), 1, locale)}% · {r.entry.buildTimeMinutes[1]} min</li>)}</ul>
           {!frontier.frontier.length&&<p>{isSr?"Nema kompletno uporedivih modela u budžetu.":"No fully comparable models within budget."}</p>}
         </details>
         <RegionalPrices locale={locale} profile={profile} onLoad={setProfile} />

@@ -35,6 +35,7 @@ import {PrintPlanButton} from "@/components/print-plan-button";
 import {SharePlanButton} from "@/components/share-plan-button";
 import type {CostLine} from "@/lib/costing";
 import type {NestablePart} from "@/lib/nesting";
+import {formatDecimal} from "@/lib/number-format";
 
 const costUnit = {SHEET: "sheet", AREA_M2: "m2", LINEAR_M: "m", PIECE: "item", PACK: "item", BALE: "item"} as const;
 
@@ -316,13 +317,13 @@ export function PracticalModelPage({model, locale}: {model: PracticalModel; loca
                     {[...assembly.knownLayers, ...assembly.unknownLayers].map((layer, index) => (
                       <li key={`${layer.materialId}-${index}`} className={layer.resistanceM2KW === null ? "layer-unknown" : ""}>
                         <span>{isSr ? getLibraryMaterial(layer.materialId).nameSr : getLibraryMaterial(layer.materialId).nameEn} · {layer.thicknessMm} mm{layer.thicknessProvenance === "ASSUMPTION" ? (isSr ? " (pretpostavka)" : " (assumed)") : ""}</span>
-                        <strong>{layer.resistanceM2KW === null ? (isSr ? "nepoznato" : "unknown") : `R ${layer.resistanceM2KW.toFixed(2)}`}</strong>
+                        <strong>{layer.resistanceM2KW === null ? (isSr ? "nepoznato" : "unknown") : `R ${formatDecimal(layer.resistanceM2KW, 2, locale)}`}</strong>
                       </li>
                     ))}
                   </ul>
                   <p className="layer-total">
-                    {isSr ? "Otpor poznatih slojeva" : "Known-layer resistance"}: <strong>{assembly.knownLayerResistanceM2KW.toFixed(2)} m²K/W</strong>
-                    {assembly.uValueWm2K !== null && <> · U <strong>{assembly.uValueWm2K.toFixed(2)} W/m²K</strong></>}
+                    {isSr ? "Otpor poznatih slojeva" : "Known-layer resistance"}: <strong>{formatDecimal(assembly.knownLayerResistanceM2KW, 2, locale)} m²K/W</strong>
+                    {assembly.uValueWm2K !== null && <> · U <strong>{formatDecimal(assembly.uValueWm2K, 2, locale)} W/m²K</strong></>}
                   </p>
                 </article>
               ))}

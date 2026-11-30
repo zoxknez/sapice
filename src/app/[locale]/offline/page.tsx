@@ -3,12 +3,19 @@ import {setRequestLocale} from "next-intl/server";
 import type {AppLocale} from "@/i18n/routing";
 import {Link} from "@/i18n/navigation";
 
-export const metadata: Metadata = {
-  robots: {
-    index: false,
-    follow: false
-  }
-};
+export async function generateMetadata({params}: {params: Promise<{locale: AppLocale}>}): Promise<Metadata> {
+  const {locale} = await params;
+  return {
+    title: locale === "en" ? "Offline" : "Bez mreže",
+    description: locale === "en"
+      ? "This page is not saved for offline use. Open the saved plans or reconnect to continue."
+      : "Ova stranica nije sačuvana za rad bez mreže. Otvorite sačuvane planove ili se ponovo povežite.",
+    robots: {
+      index: false,
+      follow: false
+    }
+  };
+}
 
 export default async function OfflinePage({
   params
@@ -28,8 +35,8 @@ export default async function OfflinePage({
             ? "Već otvoreni modeli mogu ostati dostupni iz lokalnog keša. Za stranicu koju ovaj uređaj još nije otvorio potrebna je internet veza."
             : "Previously opened models may remain available from the local cache. A connection is required for pages this device has not opened yet."}
         </p>
-        <p><a href="/offline-vault.html">{locale === "sr" ? "Otvori sačuvane tehničke pakete" : "Open saved technical packages"}</a></p>
-        <p><a href="/offline-inspection.html">{locale === "sr" ? "Pregled skloništa i rokova bez mreže" : "View shelters and inspection dates offline"}</a></p>
+        <p><a className="standalone-link" href="/offline-vault.html">{locale === "sr" ? "Otvori sačuvane tehničke pakete" : "Open saved technical packages"}</a></p>
+        <p><a className="standalone-link" href="/offline-inspection.html">{locale === "sr" ? "Pregled skloništa i rokova bez mreže" : "View shelters and inspection dates offline"}</a></p>
         <Link href="/" locale={locale} className="button primary">
           {locale === "sr" ? "Početna strana" : "Home"}
         </Link>

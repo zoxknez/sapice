@@ -2,6 +2,7 @@ import type {AppLocale} from "@/i18n/routing";
 import type {CompiledShelterModel} from "@/lib/compiler";
 import {sources} from "@/data/sources";
 import {planStatusLabel} from "@/lib/model-presentation";
+import {formatDecimal} from "@/lib/number-format";
 
 export function HeatingProvision({
   compiled,
@@ -54,7 +55,7 @@ export function HeatingProvision({
                   </div>
                   <div>
                     <dt>{isSr ? "Negrejana površina" : "Unheated choice area"}</dt>
-                    <dd>{unheatedAreaM2.toFixed(2)} m²</dd>
+                    <dd>{formatDecimal(unheatedAreaM2, 2, locale)} m²</dd>
                   </div>
                   <div>
                     <dt>{isSr ? "Pozicija" : "Position"}</dt>

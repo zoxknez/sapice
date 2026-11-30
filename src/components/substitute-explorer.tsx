@@ -2,6 +2,7 @@
 
 import {useState} from "react";
 import type {AppLocale} from "@/i18n/routing";
+import {formatDecimal} from "@/lib/number-format";
 
 export type SubstituteTableRow = {
   toId: string;
@@ -47,8 +48,8 @@ export function SubstituteExplorer({locale, table, thicknesses, caveatsSr, cavea
             {row.kind === "THERMAL_EQUIVALENT" ? (
               <span>
                 {isSr
-                  ? `R ${row.targetR?.toFixed(2)} m²K/W → oko ${row.requiredThicknessMm} mm${row.conservativeThicknessMm ? `, konzervativno ${row.conservativeThicknessMm} mm` : ""}`
-                  : `R ${row.targetR?.toFixed(2)} m²K/W → about ${row.requiredThicknessMm} mm${row.conservativeThicknessMm ? `, conservatively ${row.conservativeThicknessMm} mm` : ""}`}
+                  ? `R ${formatDecimal((row.targetR ?? Number.NaN), 2, locale)} m²K/W → oko ${row.requiredThicknessMm} mm${row.conservativeThicknessMm ? `, konzervativno ${row.conservativeThicknessMm} mm` : ""}`
+                  : `R ${formatDecimal((row.targetR ?? Number.NaN), 2, locale)} m²K/W → about ${row.requiredThicknessMm} mm${row.conservativeThicknessMm ? `, conservatively ${row.conservativeThicknessMm} mm` : ""}`}
               </span>
             ) : (
               <span>{isSr ? row.noteSr : row.noteEn}</span>

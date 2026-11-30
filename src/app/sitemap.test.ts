@@ -20,4 +20,13 @@ describe("sitemap metadata", () => {
     expect(urls.some((url) => url.endsWith("/sr/planovi/jeftina-kucica-za-macke"))).toBe(true);
     expect(sitemap().every((page) => page.alternates?.languages)).toBe(true);
   });
+
+  it("covers every static route from the routing table except the offline fallback", () => {
+    const urls = sitemap().map((page) => new URL(page.url).pathname);
+    expect(urls).toContain("/sr/pronadji-model");
+    expect(urls).toContain("/en/find-model");
+    expect(urls.some((url) => url.endsWith("/offline"))).toBe(false);
+    expect(new Set(urls).size).toBe(urls.length);
+    expect(sitemap().every((page) => page.alternates?.languages?.["x-default"])).toBe(true);
+  });
 });

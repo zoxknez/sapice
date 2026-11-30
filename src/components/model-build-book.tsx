@@ -3,6 +3,7 @@ import type {CompiledShelterModel} from "@/lib/compiler";
 import {sources} from "@/data/sources";
 import {BuildGuide} from "@/components/build-guide";
 import {compiledSourceIds} from "@/lib/provenance";
+import {formatDecimal} from "@/lib/number-format";
 import {
   cutPartMaterialLabel,
   cutPartNote,
@@ -46,10 +47,10 @@ export function ModelBuildBook({
             <div><span>{locale === "sr" ? "Unutrašnja dubina" : "Internal depth"}</span><strong>{compiled.internal.depthMm} mm</strong></div>
             <div><span>{locale === "sr" ? "Prosečna korisna visina" : "Average clear height"}</span><strong>{compiled.internal.averageHeightMm.toFixed(0)} mm</strong></div>
             <div><span>{locale === "sr" ? "Čista širina komore" : "Clear chamber width"}</span><strong>{compiled.internal.chamberClearWidthMm.toFixed(0)} mm</strong></div>
-            <div><span>{locale === "sr" ? "Korisna podna površina" : "Usable floor area"}</span><strong>{compiled.internal.usableFloorAreaM2.toFixed(2)} m²</strong></div>
-            <div><span>{locale === "sr" ? "Približan korisni volumen" : "Approx. usable volume"}</span><strong>{compiled.internal.usableVolumeM3.toFixed(2)} m³</strong></div>
-            <div><span>{locale === "sr" ? "Po preporučenoj životinji" : "Per recommended animal"}</span><strong>{compiled.internal.floorAreaPerRecommendedAnimalM2.toFixed(2)} m²</strong></div>
-            <div><span>{locale === "sr" ? "Po maksimalnom kapacitetu" : "Per max capacity animal"}</span><strong>{compiled.internal.floorAreaPerMaxAnimalM2.toFixed(2)} m²</strong></div>
+            <div><span>{locale === "sr" ? "Korisna podna površina" : "Usable floor area"}</span><strong>{formatDecimal(compiled.internal.usableFloorAreaM2, 2, locale)} m²</strong></div>
+            <div><span>{locale === "sr" ? "Približan korisni volumen" : "Approx. usable volume"}</span><strong>{formatDecimal(compiled.internal.usableVolumeM3, 2, locale)} m³</strong></div>
+            <div><span>{locale === "sr" ? "Po preporučenoj životinji" : "Per recommended animal"}</span><strong>{formatDecimal(compiled.internal.floorAreaPerRecommendedAnimalM2, 2, locale)} m²</strong></div>
+            <div><span>{locale === "sr" ? "Po maksimalnom kapacitetu" : "Per max capacity animal"}</span><strong>{formatDecimal(compiled.internal.floorAreaPerMaxAnimalM2, 2, locale)} m²</strong></div>
           </div>
           <p className="metric-disclaimer">
             {locale === "sr"
@@ -167,7 +168,7 @@ export function ModelBuildBook({
             </div>
             <div>
               <span>{locale === "sr" ? "Ukupna linearna dužina" : "Total linear length"}</span>
-              <strong>{compiled.framing.totalLinearM.toFixed(1)} m</strong>
+              <strong>{formatDecimal(compiled.framing.totalLinearM, 1, locale)} m</strong>
             </div>
           </div>
 
@@ -232,7 +233,7 @@ export function ModelBuildBook({
             </div>
             <div>
               <span>{locale === "sr" ? "Nagib krova" : "Roof slope"}</span>
-              <strong>{compiled.roofWeathering.slopeDegrees.toFixed(1)}°</strong>
+              <strong>{formatDecimal(compiled.roofWeathering.slopeDegrees, 1, locale)}°</strong>
             </div>
             <div>
               <span>{locale === "sr" ? "Smer oticanja" : "Runoff edge"}</span>
@@ -240,7 +241,7 @@ export function ModelBuildBook({
             </div>
             <div>
               <span>{locale === "sr" ? "Zadnja kapna ivica" : "Rear drip edge"}</span>
-              <strong>{compiled.roofWeathering.rearDripEdgeLengthM.toFixed(2)} m</strong>
+              <strong>{formatDecimal(compiled.roofWeathering.rearDripEdgeLengthM, 2, locale)} m</strong>
             </div>
             <div>
               <span>{locale === "sr" ? "Osa šarke od prednje ivice" : "Hinge axis from front edge"}</span>
@@ -270,7 +271,7 @@ export function ModelBuildBook({
                     <small>{note}</small>
                   </span>
                   <span role="cell">
-                    {item.quantity.toFixed(item.unit === "m" ? 2 : 0)} {item.unit === "m" ? "m" : (locale === "sr" ? "kom." : "pcs")}
+                    {formatDecimal(item.quantity, item.unit === "m" ? 2 : 0, locale)} {item.unit === "m" ? "m" : (locale === "sr" ? "kom." : "pcs")}
                   </span>
                   <strong role="cell">{provenanceLabel(item.provenance, locale)}</strong>
                 </div>

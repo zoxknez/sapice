@@ -403,6 +403,7 @@
 .topic-sources { padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); display: grid; gap: 10px; align-content: start; }
 .topic-sources ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; }
 .topic-sources a { color: #2c5945; font-weight: 700; }
+.topic-sources li a { display: inline-block; padding-block: 4px; }
 .topic-count { font-size: 22px; margin: 0 0 16px; }
 .topic-related { margin-top: 40px; }
 .topic-related ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }

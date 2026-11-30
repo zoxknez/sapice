@@ -1,9 +1,10 @@
+import {isCurrency,type Currency} from "@/lib/currency";
 /** Versioned local-only records. Imported records are untrusted user notes, never validation evidence. */
 export type MaintenanceEntry={id:string;date:string;kind:"INSPECTION"|"CLEANING"|"REPAIR"|"BEDDING"|"OTHER";note:string;cost:string};
-export type SavedProject={id:string;slug:string;fingerprint:string;name:string;createdOn:string;units:number;currency:"RSD"|"EUR"|"USD"|"GBP";nextCheck:string;logs:MaintenanceEntry[]};
+export type SavedProject={id:string;slug:string;fingerprint:string;name:string;createdOn:string;units:number;currency:Currency;nextCheck:string;logs:MaintenanceEntry[]};
 export const projectStorageKey="sapice:local-projects:v1";
 export const kinds=["INSPECTION","CLEANING","REPAIR","BEDDING","OTHER"] as const;
-export const currencies=["RSD","EUR","USD","GBP"] as const;
+export {currencies} from "@/lib/currency";
 const obj=(value:unknown):Record<string,unknown>|null=>value!==null&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:null;
 const safeId=(v:unknown):v is string=>typeof v==="string"&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
 const str=(v:unknown,max:number):v is string=>typeof v==="string"&&v.length<=max;
@@ -24,7 +25,7 @@ export function parseProjects(raw:unknown):SavedProject[]|null{
     const p=obj(value);
     if(!p||!safeId(p.id)||ids.has(p.id)||!safeId(p.slug)||!safeId(p.fingerprint)||!str(p.name,100)||!p.name.trim()||!validDate(p.createdOn)||
       typeof p.units!=="number"||!Number.isInteger(p.units)||p.units<1||p.units>100||
-      !currencies.includes(p.currency as SavedProject["currency"])||(p.nextCheck!==""&&!validDate(p.nextCheck))||!Array.isArray(p.logs)||p.logs.length>200)return null;
+      !isCurrency(p.currency)||(p.nextCheck!==""&&!validDate(p.nextCheck))||!Array.isArray(p.logs)||p.logs.length>200)return null;
     const logs:MaintenanceEntry[]=[];const logIds=new Set<string>();
     for(const item of p.logs){
       const l=obj(item);

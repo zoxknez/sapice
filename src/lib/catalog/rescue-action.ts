@@ -1,4 +1,4 @@
-import {z} from "zod";
+import {z} from "@/lib/zod";
 const text=(max:number)=>z.string().trim().min(1).max(max);
 const id=z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/);
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(v+"T00:00:00Z");return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===v;});

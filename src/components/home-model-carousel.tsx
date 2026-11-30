@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useMemo, useRef, useState, type FocusEvent} from "react";
+import {useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent} from "react";
 import {Link} from "@/i18n/navigation";
 import type {AppLocale} from "@/i18n/routing";
 import type {CatalogEntry} from "@/lib/catalog/entries";
@@ -10,6 +10,16 @@ import {PracticalThumbnail} from "@/components/catalog/practical-thumbnail";
 type CarouselModel = Pick<CatalogEntry, "id" | "slug" | "nameSr" | "nameEn" | "designClass" | "budgetClass" | "footprint" | "sketch">;
 
 const MODELS_PER_PAGE = 3;
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeReducedMotion(onChange: () => void) {
+  const preference = window.matchMedia(REDUCED_MOTION_QUERY);
+  preference.addEventListener("change", onChange);
+  return () => preference.removeEventListener("change", onChange);
+}
+const readReducedMotion = () => window.matchMedia(REDUCED_MOTION_QUERY).matches;
+// Unknown on the server: rotation stays off until the client has read the preference.
+const readReducedMotionOnServer = () => null;
 const ROTATION_INTERVAL_MS = 6500;
 
 export function HomeModelCarousel({models, locale}: {
@@ -20,8 +30,9 @@ export function HomeModelCarousel({models, locale}: {
   const [currentPage, setCurrentPage] = useState(0);
   const [rotationEnabled, setRotationEnabled] = useState(true);
   const [manualMotionOverride, setManualMotionOverride] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [motionPreferenceReady, setMotionPreferenceReady] = useState(false);
+  const reducedMotionPreference = useSyncExternalStore<boolean | null>(subscribeReducedMotion, readReducedMotion, readReducedMotionOnServer);
+  const motionPreferenceReady = reducedMotionPreference !== null;
+  const prefersReducedMotion = reducedMotionPreference === true;
   const [isHovered, setIsHovered] = useState(false);
   const [hasFocus, setHasFocus] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -49,15 +60,6 @@ export function HomeModelCarousel({models, locale}: {
 
   const rotationRequested = rotationEnabled && (!prefersReducedMotion || manualMotionOverride);
   const shouldRotate = motionPreferenceReady && documentVisible && inViewport && rotationRequested && !isHovered && !hasFocus && pageCount > 1;
-
-  useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncPreference = () => setPrefersReducedMotion(preference.matches);
-    syncPreference();
-    setMotionPreferenceReady(true);
-    preference.addEventListener("change", syncPreference);
-    return () => preference.removeEventListener("change", syncPreference);
-  }, []);
 
   useEffect(() => {
     if (!shouldRotate) return;

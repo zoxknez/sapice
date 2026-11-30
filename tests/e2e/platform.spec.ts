@@ -69,7 +69,7 @@ test("materials page explains substitutes with R = d / λ and caveats", async ({
   await expect(page.getByLabel("Nemate ovaj materijal")).toBeVisible();
   const results = page.locator(".substitute-results li");
   await expect(results.first()).toBeVisible();
-  await expect(page.locator(".substitute-results")).toContainText(/R \d+\.\d{2} m²K\/W/);
+  await expect(page.locator(".substitute-results")).toContainText(/R \d+,\d{2} m²K\/W/);
   await expect(page.locator(".caveat-list li").first()).toBeVisible();
 });
 
@@ -163,7 +163,8 @@ test("unreadable active prices are preserved",async({page})=>{
 test("budget sidebar alone is sticky and nested sections are not scrolling panes",async({page})=>{
   await page.setViewportSize({width:1280,height:800});
   await page.goto("/sr/budzet");
-  const sidebar=page.locator(".budget-layout > .budget-panel");
+  const sidebar=page.getByRole("region",{name:"Budžet i cene"});
+  await expect(sidebar).toHaveClass(/budget-panel/);
   await expect(sidebar).toHaveCSS("position","sticky");
   await expect(sidebar.locator(".budget-panel").first()).toHaveCSS("position","static");
   await page.setViewportSize({width:390,height:844});

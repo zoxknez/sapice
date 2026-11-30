@@ -1,4 +1,4 @@
-import {z} from "zod";
+import {z} from "@/lib/zod";
 import {shelterIdPattern} from "@/lib/catalog/shelter-qr";
 import {validDate} from "@/lib/catalog/local-projects";
 const key=z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/);

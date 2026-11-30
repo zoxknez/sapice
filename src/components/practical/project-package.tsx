@@ -61,7 +61,7 @@ export function ProjectPackage({compiled,locale}:{compiled:CompiledPracticalMode
     <button type="button" disabled={busy} onClick={()=>void exportPackage(true)}>{sr?"Sačuvaj / zameni u lokalnom arhivu":"Save / replace in local vault"}</button>
     <button type="button" disabled={busy} onClick={downloadPdf}>{sr?"Preuzmi tekstualni PDF pregled":"Download text PDF summary"}</button>
     <p>{sr?"PDF koristi ASCII transliteraciju; HTML zadržava srpska slova i crteži ostaju zasebni.":"PDF uses ASCII transliteration; HTML preserves Serbian characters and drawings remain separate."}</p>
-    <p><a href="/offline-vault.html">{sr?"Otvori lokalni arhiv":"Open local archive vault"}</a></p>
+    <p><a className="standalone-link" href="/offline-vault.html">{sr?"Otvori lokalni arhiv":"Open local archive vault"}</a></p>
     <p role="status">{notice}</p>
   </div>;
 }

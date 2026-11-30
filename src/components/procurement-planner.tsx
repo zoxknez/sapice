@@ -8,12 +8,13 @@ import {readWorkshop} from "@/components/catalog/workshop-compare";
 import {unitLabel} from "@/components/catalog/units";
 import {optimizeBasket,type Quote} from "@/lib/catalog/procurement";
 import {downloadCutCsv} from "@/components/practical/cut-order";
+import {currencies,formatMoney,isCurrency,type Currency} from "@/lib/currency";
 
 const supplierIds=["A","B","C"] as const;
 type Cell={quantity:string;price:string};
 function BasketEditor({entry,locale}:{entry:CatalogEntry;locale:AppLocale}){
   const sr=locale==="sr";
-  const [units,setUnits]=useState(1),[currency,setCurrency]=useState("RSD");
+  const [units,setUnits]=useState(1),[currency,setCurrency]=useState<Currency>("RSD");
   const [workshop,setWorkshop]=useState<Workshop>(emptyWorkshop),[useOwned,setUseOwned]=useState(false);
   const [names,setNames]=useState<string[]>(["A","B","C"]),[delivery,setDelivery]=useState<string[]>(["","",""]);
   const [cells,setCells]=useState<Record<string,Cell>>({});
@@ -31,12 +32,12 @@ function BasketEditor({entry,locale}:{entry:CatalogEntry;locale:AppLocale}){
   }
   const result=invalid?{status:"INVALID" as const}:optimizeBasket(rows.map(r=>({id:r.id,quantity:r.toBuy})),active.map(id=>({id,delivery:Number(delivery[supplierIds.indexOf(id)])})),quotes);
   const name=(id:string)=>names[supplierIds.indexOf(id as typeof supplierIds[number])]||id;
-  const fmt=(v:number)=>v.toLocaleString(sr?"sr-RS":"en",{style:"currency",currency});
+  const fmt=(v:number)=>formatMoney(v,currency,locale);
   const setCell=(key:string,field:keyof Cell,value:string)=>setCells(prev=>({...prev,[key]:{quantity:prev[key]?.quantity??"",price:prev[key]?.price??"",[field]:value}}));
   return <div className="budget-panel">
     <p><code>{entry.planFingerprint}</code></p>
     <label><span>{sr?"Broj skloništa":"Shelter count"}</span><input type="number" min={1} max={30} value={units} onChange={e=>setUnits(Math.max(1,Math.min(30,Math.floor(Number(e.target.value)||1))))}/></label>
-    <label><span>{sr?"Valuta (promena briše ponude)":"Currency (changing clears quotes)"}</span><select value={currency} onChange={e=>{setCurrency(e.target.value);setDelivery(["","",""]);setCells({});}}>{["RSD","EUR","USD","GBP"].map(c=><option key={c}>{c}</option>)}</select></label>
+    <label><span>{sr?"Valuta (promena briše ponude)":"Currency (changing clears quotes)"}</span><select value={currency} onChange={e=>{if(!isCurrency(e.target.value))return;setCurrency(e.target.value);setDelivery(["","",""]);setCells({});}}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>
     <label className="check-line"><input type="checkbox" checked={useOwned} disabled={!ready} onChange={e=>setUseOwned(e.target.checked)}/>{sr?"Oduzmi odgovarajuće zalihe iz radionice":"Deduct matching workshop stock"}</label>
     <p>{sr?"Unesite cenu celog pakovanja sa porezom i njegovu količinu u istoj jedinici kao zahtev. Dostava je fiksna po dobavljaču; unesite 0 za besplatno preuzimanje. Prazna dostava isključuje dobavljača. Prazna ponuda nije dostupna.":"Enter the tax-inclusive price of a whole package and its quantity in the required unit. Delivery is fixed per supplier; enter 0 for free collection. Blank delivery excludes a supplier. Blank quote is unavailable."}</p>
     {supplierIds.map((id,i)=><fieldset key={id}><legend>{sr?"Dobavljač":"Supplier"} {id}</legend>

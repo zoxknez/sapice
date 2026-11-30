@@ -122,7 +122,7 @@ function toolSatisfied(required: Tool, owned: Tool[]) {
   return false;
 }
 
-export function seasonMatches(entry: CatalogEntry, season: FinderSeason) {
+function seasonMatches(entry: CatalogEntry, season: FinderSeason) {
   if (season === "ANY") return true;
   if (season === "EMERGENCY") {
     return entry.seasons.includes("EMERGENCY") || (entry.structureType === "SLEEPING_SHELTER" && entry.buildTimeMinutes[0] <= 60);
@@ -131,7 +131,7 @@ export function seasonMatches(entry: CatalogEntry, season: FinderSeason) {
   return (season === "RAIN" || season === "WIND") && entry.seasons.includes("ALL_SEASON");
 }
 
-export function structureMatches(entry: CatalogEntry, criteria: Pick<FinderV2Criteria, "structure" | "season">) {
+function structureMatches(entry: CatalogEntry, criteria: Pick<FinderV2Criteria, "structure" | "season">) {
   if (criteria.structure === "ANY") return true;
   if (entry.structureType === "SLEEPING_SHELTER") return true;
   if (criteria.season === "SUMMER") return entry.structureType === "SHADE" || entry.structureType === "RAISED_PLATFORM";

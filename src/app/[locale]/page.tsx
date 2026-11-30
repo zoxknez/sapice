@@ -12,7 +12,6 @@ import {budgetClassRank, designClasses, taxonomyLabel} from "@/lib/catalog/taxon
 import {landingTopics} from "@/data/landing-topics";
 import {validationStateSchema} from "@/lib/domain";
 import {validationStageLabel} from "@/lib/validation-labels";
-import {modelName} from "@/lib/model-presentation";
 
 export default async function HomePage({params}: {params: Promise<{locale: AppLocale}>}) {
   const {locale: routeLocale} = await params;

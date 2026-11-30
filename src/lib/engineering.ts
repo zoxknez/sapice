@@ -10,7 +10,7 @@ import {
 const MM_PER_M = 1000;
 const MM2_PER_M2 = 1_000_000;
 
-export function mmToM(value: number) {
+function mmToM(value: number) {
   return value / MM_PER_M;
 }
 

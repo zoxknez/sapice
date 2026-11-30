@@ -1,5 +1,6 @@
 import type {CatalogEntry} from "@/lib/catalog/entries";
 import type {Workshop} from "@/lib/catalog/inventory";
+import {isCurrency, type Currency} from "@/lib/currency";
 
 /**
  * Budget estimates are computed only from prices the user enters. Šapice never ships "current"
@@ -7,7 +8,7 @@ import type {Workshop} from "@/lib/catalog/inventory";
  */
 export type PriceProfile = {
   version: 1;
-  currency: "RSD" | "EUR" | "USD" | "GBP";
+  currency: Currency;
   /** Price per inventory unit of a library material. */
   prices: Record<string, number>;
 };
@@ -19,7 +20,7 @@ export function parsePriceProfile(raw: unknown): PriceProfile {
   if (!raw || typeof raw !== "object") return emptyPriceProfile;
   const value = raw as Partial<PriceProfile>;
   if (value.version !== 1 || typeof value.prices !== "object" || !value.prices || Array.isArray(value.prices)) return emptyPriceProfile;
-  const currency = value.currency === "EUR" || value.currency === "USD" || value.currency === "GBP" ? value.currency : "RSD";
+  const currency = isCurrency(value.currency) ? value.currency : "RSD";
   const prices: Record<string, number> = {};
   for (const [id, price] of Object.entries(value.prices).slice(0,1000)) {
     if (typeof price === "number" && Number.isFinite(price) && price >= 0 && price<=1e9 && /^[a-zA-Z0-9_:-]{1,160}$/.test(id) && !["__proto__","constructor","prototype"].includes(id)) prices[id] = price;

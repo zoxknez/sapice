@@ -162,7 +162,7 @@ function StockLayout({
                 {Math.round(sheet.packingEnvelopeUtilization * 100)}% {locale === "sr" ? "rezervisani prostor" : "envelope"}
               </span>
             </header>
-            <div className="sheet-diagram-scroll" tabIndex={0} role="region" aria-label={locale==="sr"?`Raspored table ${sheet.index+1}, horizontalno skrolovanje`:`Sheet ${sheet.index+1} layout, horizontal scrolling`}>
+            <div className="sheet-diagram-scroll" tabIndex={0} role="region" aria-label={locale==="sr"?`${profile.titleSr}: raspored table ${sheet.index+1}, horizontalno skrolovanje`:`${profile.titleEn}: sheet ${sheet.index+1} layout, horizontal scrolling`}>
             <svg
               viewBox={`0 0 ${sheet.widthMm * scale} ${sheet.heightMm * scale}`}
               role="img"

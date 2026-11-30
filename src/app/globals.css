@@ -830,6 +830,8 @@ button { cursor: pointer; }
 }
 .price-input span { padding-right: 10px; color: #a99f96; font-size: 10px; }
 .cost-line-total { text-align: right; font-variant-numeric: tabular-nums; }
+.cost-unknown { font-size: 12px; font-weight: 600; color: #cfc6bd; }
+.cost-currency-note { margin: 0 0 14px; }
 .cost-total {
   display: flex;
   justify-content: space-between;
@@ -3393,6 +3395,18 @@ main:focus { outline: none; }
   .hero-carousel-control, .hero-showcase-all { min-height: 44px; }
   .hero-carousel-page { width: 32px; height: 44px; }
   .hero-carousel-controls, .hero-showcase-bottom { flex-wrap: wrap; }
+  /* The "01 / 14" counter already shows the position; a row of 14 dots does not fit a phone. */
+  .hero-carousel-pages { display: none; }
+  .hero-carousel-controls { flex-wrap: nowrap; }
+  .hero-carousel-control { flex: 1 1 0; min-width: 0; font-size: 12px; }
+  /* Three models per group in two columns: the third card spans the row instead of leaving a gap. */
+  .hero-model-grid > .hero-model-card:nth-child(3) { grid-column: 1 / -1; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); column-gap: 12px; align-items: center; }
+  .hero-model-grid > .hero-model-card:nth-child(3) > .hero-model-visual { grid-row: 1 / span 3; }
+  .hero-model-tag { font-size: 10px; }
+  .hero-model-dimensions { font-size: 10px; }
+  .hero-showcase-bottom small { font-size: 10.5px; }
+  .hero-showcase-bottom div > span { font-size: 11px; }
+  .brand small { font-size: 10px; }
   .model-grid, .model-grid.compact, .material-cards, .sheet-grid { grid-template-columns: minmax(0, 1fr); }
   .metric-grid, .spec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .metric-grid > *, .spec-strip > *, .cut-row > * { min-width: 0; overflow-wrap: anywhere; }
@@ -3535,3 +3549,8 @@ main:focus { outline: none; }
   .export-actions .button, .share-plan-action .button { flex: 1 1 100%; min-height: 44px; white-space: normal; text-align: center; }
 }
 @media print { .export-notice, .share-plan-action { display: none !important; } }
+
+/* Links that stand alone in their own paragraph get a full touch target (WCAG 2.5.8). */
+.standalone-link { display: inline-flex; align-items: center; min-height: 44px; }
+/* A select is as wide as its longest option; long model names must not widen the page on phones. */
+select { max-width: 100%; }

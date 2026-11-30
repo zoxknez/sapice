@@ -39,7 +39,7 @@ export type RetrofitPriority = {
 };
 
 /** Entrance widths above these values are treated as larger than needed (planning thresholds, ASSUMPTION). */
-export const entranceWidthThresholdMm = {cat: 200, small: 260, medium: 340, large: 420} as const;
+const entranceWidthThresholdMm = {cat: 200, small: 260, medium: 340, large: 420} as const;
 
 export function retrofitPlan(input: RetrofitInput): {priorities: RetrofitPriority[]; thermalCalculated: false; notesSr: string[]; notesEn: string[]} {
   const priorities: RetrofitPriority[] = [];

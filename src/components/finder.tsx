@@ -273,7 +273,8 @@ export function Finder({
         </div>
       </section>
 
-      <section>
+      <section aria-labelledby="finder-results-title">
+        <h2 className="sr-only" id="finder-results-title">{isSr ? "Rezultati" : "Results"}</h2>
         <div className="finder-results-head">
           <p className="result-summary" role="status" aria-live="polite">
             <strong>{matches.length}</strong> {isSr ? "kompatibilnih modela" : "compatible models"}

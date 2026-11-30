@@ -223,6 +223,7 @@ export function ModelCatalog({
         </section>
       )}
 
+      <h2 className="sr-only">{isSr ? "Lista modela" : "Model list"}</h2>
       <div className="model-grid">
         {visible.map((entry) => {
           const selectedForCompare = compareSlugs.includes(entry.slug);

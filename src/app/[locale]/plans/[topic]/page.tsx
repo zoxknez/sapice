@@ -9,7 +9,7 @@ import {engineeredThumbnails} from "@/lib/catalog/page-data";
 import {CatalogCard} from "@/components/catalog/catalog-card";
 import {StructuredData} from "@/components/structured-data";
 import {sources} from "@/data/sources";
-import {openGraphLocale, siteUrl} from "@/lib/seo";
+import {metaDescription, openGraphLocale, siteUrl, socialImage} from "@/lib/seo";
 
 export function generateStaticParams({params}: {params: {locale: string}}) {
   return landingTopics.map((topic) => ({topic: params.locale === "en" ? topic.slugEn : topic.slugSr}));
@@ -22,13 +22,14 @@ export async function generateMetadata({params}: {params: Promise<{locale: AppLo
   const srPath = `/sr/planovi/${topic.slugSr}`;
   const enPath = `/en/plans/${topic.slugEn}`;
   const title = locale === "sr" ? topic.titleSr : topic.titleEn;
-  const description = locale === "sr" ? topic.leadSr : topic.leadEn;
+  const description = metaDescription(locale === "sr" ? topic.leadSr : topic.leadEn);
+  const image = socialImage(locale);
   return {
     title,
     description,
     alternates: {canonical: locale === "sr" ? srPath : enPath, languages: {"sr-Latn": srPath, en: enPath, "x-default": srPath}},
-    openGraph: {type: "article", siteName: "Šapice", url: locale === "sr" ? srPath : enPath, title: `${title} · Šapice`, description, ...openGraphLocale(locale)},
-    twitter: {card: "summary_large_image", title: `${title} · Šapice`, description}
+    openGraph: {type: "article", siteName: "Šapice", url: locale === "sr" ? srPath : enPath, title: `${title} · Šapice`, description, images: [image], ...openGraphLocale(locale)},
+    twitter: {card: "summary_large_image", title: `${title} · Šapice`, description, images: [image]}
   };
 }
 

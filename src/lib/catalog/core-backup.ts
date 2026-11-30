@@ -1,4 +1,5 @@
-import {z} from "zod";
+import {z} from "@/lib/zod";
+import {currencies} from "@/lib/currency";
 import {parseWorkshop,workshopStorageKey,type Workshop} from "@/lib/catalog/inventory";
 import {parsePriceProfile,priceProfileStorageKey,type PriceProfile} from "@/lib/catalog/budget";
 import {parseProjects,projectStorageKey,type SavedProject} from "@/lib/catalog/local-projects";
@@ -9,7 +10,7 @@ const qty=z.number().finite().nonnegative().max(1e6);
 const mm=z.number().finite().positive().max(10000);
 const id=z.string().regex(/^[a-zA-Z0-9_:-]{1,160}$/);
 const workshopSchema=z.object({version:z.literal(1),items:z.array(z.object({materialId:z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/),quantity:qty,unit:z.enum(["SHEET","PIECE","LINEAR_M","AREA_M2","BALE","PACK"]),offcuts:z.array(z.object({widthMm:mm,heightMm:mm})).max(300),thicknessMm:mm.optional(),stockWidthMm:mm.optional(),stockHeightMm:mm.optional()})).max(500),tools:z.array(z.string().max(40)).max(40)});
-const priceSchema=z.object({version:z.literal(1),currency:z.enum(["RSD","EUR","USD","GBP"]),prices:z.record(id.refine(k=>!["__proto__","constructor","prototype"].includes(k)),z.number().finite().nonnegative().max(1e9)).refine(p=>Object.keys(p).length<=1000)});
+const priceSchema=z.object({version:z.literal(1),currency:z.enum(currencies),prices:z.record(id.refine(k=>!["__proto__","constructor","prototype"].includes(k)),z.number().finite().nonnegative().max(1e9)).refine(p=>Object.keys(p).length<=1000)});
 export type CoreBackup={version:1;workshop?:Workshop;prices?:PriceProfile;projects?:SavedProject[];rescue?:RescueAction;registry?:ShelterRegistry};
 export function parseCoreBackup(value:unknown):CoreBackup|null{
  if(!value||typeof value!=="object"||Array.isArray(value))return null;
@@ -23,7 +24,7 @@ export function parseCoreBackup(value:unknown):CoreBackup|null{
  if("registry" in raw){const checked=parseRegistry(raw.registry);if(!checked)return null;result.registry=checked;}
  return Object.keys(result).length>1?result:null;
 }
-export const coreBackupKeys=[["workshop",workshopStorageKey],["prices",priceProfileStorageKey],["projects",projectStorageKey],["rescue",rescueActionKey],["registry",registryKey]] as const;
+const coreBackupKeys=[["workshop",workshopStorageKey],["prices",priceProfileStorageKey],["projects",projectStorageKey],["rescue",rescueActionKey],["registry",registryKey]] as const;
 export const MAX_CORE_BACKUP_BYTES=8_000_000;
 export function collectCoreBackup(storage:Storage):CoreBackup|null{
  const raw:Record<string,unknown>={version:1};

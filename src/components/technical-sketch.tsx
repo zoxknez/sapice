@@ -2,6 +2,7 @@ import type {AppLocale} from "@/i18n/routing";
 import type {CompiledShelterModel} from "@/lib/compiler";
 import {validationStageLabel} from "@/lib/validation-labels";
 import {modelName} from "@/lib/model-presentation";
+import {formatDecimal} from "@/lib/number-format";
 
 function HDimension({
   x1,
@@ -495,7 +496,7 @@ export function TechnicalSketch({
         <VDimension x={bodyX - 24} y1={sideTop} y2={sideBodyBottom} label={`${hf} mm`} />
         <VDimension x={bodyX + sd + 24} y1={sideTop + slopeRise} y2={sideBodyBottom} label={`${hr} mm`} />
         <text x={bodyX + sd / 2} y={sideGround + 54} textAnchor="middle" className="drawing-note">
-          {isSr ? "nagib" : "slope"} {(compiled.roof.angleRad * 180 / Math.PI).toFixed(1)}°
+          {isSr ? "nagib" : "slope"} {formatDecimal((compiled.roof.angleRad * 180 / Math.PI), 1, locale)}°
         </text>
 
         <ViewTitle x={54} y={470} code="C" title={isSr ? "OSNOVA + KOMORE" : "PLAN + CHAMBERS"} />

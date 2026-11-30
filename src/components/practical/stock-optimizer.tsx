@@ -13,7 +13,7 @@ export function StockOptimizer({compiled,locale}:{compiled:CompiledPracticalMode
   const blocked=useMemo(()=>cuttingDiagnostics(compiled).length>0,[compiled]);
   const sheets=useMemo(()=>group&&!blocked?optimizeSheets(compiled.cutParts.filter(p=>p.materialId===group.materialId&&p.thicknessMm===group.thicknessMm),{sheetWidthMm:w?Number(w):group.stockWidthMm,sheetHeightMm:h?Number(h):group.stockHeightMm,kerfMm:kerf,marginMm:trim,allowRotation:rotate}):null,[group,compiled.cutParts,w,h,kerf,trim,rotate,blocked]);
   const bars=useMemo(()=>{
-    const groups=new Map<string,typeof compiled.linearParts>();
+    const groups=new Map<string,CompiledPracticalModel["linearParts"]>();
     for(const p of compiled.linearParts){const k=p.materialId+":"+p.profileMm.join("x");groups.set(k,[...(groups.get(k)??[]),p]);}
     return [...groups].map(([key,parts])=>({key,bars:blocked?null:optimizeLinear(parts,length,kerf,trim)}));
   },[compiled.linearParts,length,kerf,trim,blocked]);

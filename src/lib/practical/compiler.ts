@@ -886,7 +886,7 @@ function compileRetrofit(model: PracticalModel, p: RetrofitParams): FamilyResult
   };
 }
 
-export function compileFamily(model: PracticalModel): FamilyResult {
+function compileFamily(model: PracticalModel): FamilyResult {
   const params = model.params;
   switch (params.family) {
     case "PANEL_BOX":

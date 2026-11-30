@@ -73,7 +73,7 @@ export type PlacementResult = "NO_OBVIOUS_ISSUE" | "NEEDS_ATTENTION" | "CRITICAL
 
 export type PlacementContext = {animal: "cat" | "dog"; season: "WINTER" | "SUMMER" | "ALL"};
 
-export function placementSeverity(question: PlacementQuestion, context: PlacementContext): PlacementSeverity {
+function placementSeverity(question: PlacementQuestion, context: PlacementContext): PlacementSeverity {
   switch (question) {
     case "FLOODING_RISK":
     case "UNSTABLE_BASE":
