@@ -28,9 +28,9 @@ export function CutOrder({compiled, locale}: {compiled: CompiledPracticalModel; 
       ...compiled.cutParts.map((p) => [compiled.model.slug,compiled.model.version,compiled.compilerVersion,compiled.planFingerprint,p.id,p.materialId,sr?p.nameSr:p.nameEn,p.quantity,p.widthMm,p.heightMm,p.thicknessMm,p.shape,p.trapezoidRearHeightMm ?? "",JSON.stringify(p.cutouts ?? []),p.notesSr ?? "",p.notesEn ?? ""])
     ])}>{sr ? "Preuzmi CSV nalog" : "Download CSV cutting order"}</button>
     {blocked && <p role="alert">{sr ? "Otkriveni problemi geometrije ili rasporeda; krojni izvoz je blokiran do provere." : "Geometry or layout issues detected; cutting export is blocked pending review."} {issues.join(", ")}</p>}
-    <details><summary>{sr?"SVG i DXF obrisi pojedinačnih delova":"SVG and DXF individual part outlines"}</summary>
+    <details className="part-outline-downloads"><summary>{sr?"SVG i DXF obrisi pojedinačnih delova":"SVG and DXF individual part outlines"}</summary>
       <p>{sr?"Razmera je u mm. Segmenti izolacije predstavljaju pravougaone blankove; pregledati napomene. DXF je 2D nacrt u mm; otvori koji dodiruju ivicu se ne izvoze u DXF. Nije CNC program.":"Scale in mm. Insulation segments are rectangular blanks; check notes. DXF is a 2D drawing in mm; openings touching an edge are not exported to DXF. Not a CNC program."}</p>
-      <ul>{compiled.cutParts.map(part=><li key={part.id}><button type="button" disabled={blocked} onClick={()=>{
+      <ul>{compiled.cutParts.map(part=><li key={part.id}><button type="button" disabled={blocked || partSvg(part)===null} onClick={()=>{
         const svg=partSvg(part);if(!svg)return;
         const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
         const a=document.createElement("a");a.href=url;a.download=compiled.planFingerprint+"-"+part.id+".svg";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
