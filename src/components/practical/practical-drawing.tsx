@@ -1,4 +1,5 @@
 import {useId} from "react";
+import {practicalDrawingScale} from "@/lib/practical/drawing-scale";
 import type {AppLocale} from "@/i18n/routing";
 import type {CompiledPracticalModel} from "@/lib/practical/compiler";
 
@@ -34,9 +35,7 @@ export function PracticalDrawing({compiled, locale}: {compiled: CompiledPractica
   const isSr = locale === "sr";
   const e = compiled.envelope;
   const lift = e.groundClearanceMm;
-  const viewW = 300;
-  const viewH = 220;
-  const s = Math.min(viewW / Math.max(e.widthMm, e.depthMm), viewH / (Math.max(e.frontHeightMm, e.rearHeightMm) + lift), 220 / e.depthMm, 0.32);
+  const s = practicalDrawingScale(e);
   const dash = e.schematic ? "6 4" : undefined;
   const ground = 300;
   const frontX = 70;
