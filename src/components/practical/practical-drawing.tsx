@@ -129,7 +129,6 @@ export function PracticalDrawing({compiled, locale}: {compiled: CompiledPractica
         )}
       </svg>
       </div>
-      {e.schematic&&<figcaption>{isSr?"Šematski omotač: izmerite svoj proizvod.":"Schematic envelope: measure your product."}</figcaption>}
       <table className="drawing-text-equivalent">
         <caption>{isSr ? "Tekstualni ekvivalent crteža" : "Text equivalent of the drawing"}</caption>
         <tbody>
@@ -142,6 +141,7 @@ export function PracticalDrawing({compiled, locale}: {compiled: CompiledPractica
           <tr><th scope="row">{isSr ? "Vrsta geometrije" : "Geometry type"}</th><td>{e.schematic ? (isSr ? "šematski omotač (pretpostavka)" : "schematic envelope (assumption)") : (isSr ? "izvedeno iz kanonskih mera" : "derived from canonical dimensions")}</td></tr>
         </tbody>
       </table>
+      {e.schematic&&<figcaption>{isSr?"Šematski omotač: izmerite svoj proizvod.":"Schematic envelope: measure your product."}</figcaption>}
     </figure>
   );
 }
