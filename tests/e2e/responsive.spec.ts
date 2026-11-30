@@ -193,3 +193,26 @@ test("mobile offline notice stays in document flow",async({page})=>{
  await button.click();
  await expect(notice).toHaveCount(0);
 });
+
+
+test("technical diagrams scroll locally on narrow screens",async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ await page.goto("/sr/modeli/osb-economy-cat");
+ const drawing=page.getByRole("region",{name:"Tehnički crtež, horizontalno skrolovanje"});
+ await expect(drawing).toBeVisible();
+ expect(await drawing.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+ await drawing.focus();
+ await expect(drawing).toBeFocused();
+ await drawing.evaluate(el=>{el.scrollLeft=el.scrollWidth;});
+ expect(await drawing.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+ await expect(page.locator(".drawing-text-equivalent th[scope=row]").first()).toBeVisible();
+ const sheets=page.locator(".practical-sheet-list .sheet-diagram-scroll");
+ expect(await sheets.count()).toBeGreaterThan(0);
+ expect(await sheets.first().evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+ await page.goto("/en/models/nordic-quad-winter");
+ const engineered=page.locator(".sheet-card .sheet-diagram-scroll").first();
+ await expect(engineered).toBeVisible();
+ expect(await engineered.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+});
