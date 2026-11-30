@@ -247,6 +247,13 @@ The additions use the existing Next.js App Router, React, TypeScript, three.js, 
 - Practical drawings and both existing sheet layout types have keyboard-focusable local horizontal scrolling and bounded mobile widths rather than shrinking all labels. Practical sheet titles retain individual part identifiers and coordinates; visible labels are rendered only when estimated to fit. Print styling restores full-width drawings without scrolling. Unavailable individual SVG downloads are disabled, and download controls have larger touch targets.
 - 96 synthetic dimensional combinations passed the bounds assertion using the exact fetched drawing-scale.ts formula (Git blob 995a1aa598d07dfa492c5365675acf981412e346, TypeScript annotation removed). The old formula exceeded the frame in 36 of those synthetic cases. Added actual-catalog unit regressions and mobile browser regressions, not yet executed. No full browser/device or print validation claimed. No new product module, dependency, API or paid service.
 
+## Export and download reliability (2026-11-30)
+
+- Engineered BOM CSV now shares the defensive CSV encoder while retaining its existing comma separator; practical exports retain semicolon separation. Rounded numeric quantities are passed as numbers (trailing decimal zeros may differ), so negative numeric coordinates are not treated as formula-like text. JSON structure and file names are unchanged.
+- Shared browser download helper cleans up anchors and schedules object URL release after 1 second, including failed initiation. Existing engineered CSV/JSON, practical cutting CSV/SVG/DXF and project ZIP/PDF downloads use it. Status feedback describes initiation, not confirmed disk writes. ZIP export uses an immediate in-flight guard and distinguishes local storage success from download initiation, including missing GLB.
+- Sharing prevents overlapping requests, respects native cancellation, attempts clipboard fallback after other sharing failures, and reports clipboard denial. Mobile export/share controls wrap with targeted 44 px touch targets and readable status feedback.
+- 41 isolated assertions passed using the exact fetched safe-csv.ts (30590f9f5d43cfb27e59ea5eb441987ed260d7e7) and download-blob.ts (3992cc8bd8aed84cecc0419adb1548191bc7184e) functions with TypeScript annotations removed and mock browser APIs. Added unit and mobile browser regressions; full pnpm verify, actual browser download and physical mobile checks remain unexecuted. No new product module, dependency, external service or paid CI. Existing per-model cost calculator persistence and price validation remain a separate review item.
+
 ## Validation language
 
 Every model carries an explicit validation state:

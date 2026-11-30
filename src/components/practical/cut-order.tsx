@@ -4,42 +4,44 @@ import {StockOptimizer} from "@/components/practical/stock-optimizer";
 import {ProjectPackage} from "@/components/practical/project-package";
 import {partSvg, partDxf} from "@/lib/practical/part-export";
 import {cuttingDiagnostics} from "@/lib/practical/cutting-diagnostics";
-import {useMemo} from "react";
+import {useMemo,useState} from "react";
+import {downloadBlob} from "@/lib/download-blob";
 import type {AppLocale} from "@/i18n/routing";
 import type {CompiledPracticalModel} from "@/lib/practical/compiler";
 
 import {safeCsv} from "@/lib/safe-csv";
 export function downloadCutCsv(filename: string, rows: Array<Array<string | number>>) {
   const content = safeCsv(rows);
-  const url = URL.createObjectURL(new Blob([content], {type: "text/csv;charset=utf-8"}));
-  const a = document.createElement("a");
-  a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(filename,new Blob([content],{type:"text/csv;charset=utf-8"}));
 }
 export function CutOrder({compiled, locale}: {compiled: CompiledPracticalModel; locale: AppLocale}) {
   const sr = locale === "sr";
   const issues=useMemo(()=>cuttingDiagnostics(compiled),[compiled]);
   const blocked=issues.length>0;
+  const [notice,setNotice]=useState("");
+  function runDownload(action:()=>void){
+    try{action();setNotice(sr?"Preuzimanje je pokrenuto.":"Download initiated.");}
+    catch{setNotice(sr?"Preuzimanje nije pokrenuto.":"Could not initiate the download.");}
+  }
   return <div className="budget-panel">
     <h3>{sr ? "Nalog za sečenje kod dobavljača" : "Supplier cutting order"}</h3>
     <p>{sr ? "CSV sa količinama, debljinom, kosim ivicama, otvorima i identitetom plana. Dobavljač mora proveriti tolerancije, smer ploče, spojeve i da li može izvesti otvore. Nije CNC datoteka niti automatska porudžbina." : "CSV with quantities, thickness, sloped edges, openings and plan identity. Supplier must verify tolerances, grain, joinery and whether openings can be cut. Not a CNC file or automatic order."}</p>
-    <button type="button" disabled={blocked} onClick={() => downloadCutCsv(`${compiled.model.slug}-${compiled.planFingerprint}-cut-order.csv`, [
+    <button type="button" disabled={blocked} onClick={() => runDownload(()=>downloadCutCsv(`${compiled.model.slug}-${compiled.planFingerprint}-cut-order.csv`, [
       ["model","model_version","compiler_version","fingerprint","part_id","material","name","quantity","width_mm","height_mm","thickness_mm","shape","rear_height_mm","cutouts_json","notes_sr","notes_en"],
       ...compiled.cutParts.map((p) => [compiled.model.slug,compiled.model.version,compiled.compilerVersion,compiled.planFingerprint,p.id,p.materialId,sr?p.nameSr:p.nameEn,p.quantity,p.widthMm,p.heightMm,p.thicknessMm,p.shape,p.trapezoidRearHeightMm ?? "",JSON.stringify(p.cutouts ?? []),p.notesSr ?? "",p.notesEn ?? ""])
-    ])}>{sr ? "Preuzmi CSV nalog" : "Download CSV cutting order"}</button>
+    ]))}>{sr ? "Preuzmi CSV nalog" : "Download CSV cutting order"}</button>
     {blocked && <p role="alert">{sr ? "Otkriveni problemi geometrije ili rasporeda; krojni izvoz je blokiran do provere." : "Geometry or layout issues detected; cutting export is blocked pending review."} {issues.join(", ")}</p>}
     <details className="part-outline-downloads"><summary>{sr?"SVG i DXF obrisi pojedinačnih delova":"SVG and DXF individual part outlines"}</summary>
       <p>{sr?"Razmera je u mm. Segmenti izolacije predstavljaju pravougaone blankove; pregledati napomene. DXF je 2D nacrt u mm; otvori koji dodiruju ivicu se ne izvoze u DXF. Nije CNC program.":"Scale in mm. Insulation segments are rectangular blanks; check notes. DXF is a 2D drawing in mm; openings touching an edge are not exported to DXF. Not a CNC program."}</p>
-      <ul>{compiled.cutParts.map(part=><li key={part.id}><button type="button" disabled={blocked || partSvg(part)===null} onClick={()=>{
-        const svg=partSvg(part);if(!svg)return;
-        const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
-        const a=document.createElement("a");a.href=url;a.download=compiled.planFingerprint+"-"+part.id+".svg";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
-      }}>{sr?part.nameSr:part.nameEn} · {part.id} (SVG)</button>{" "}<button type="button" disabled={blocked || partDxf(part)===null} onClick={()=>{
-        const dxf=partDxf(part);if(!dxf)return;
-        const url=URL.createObjectURL(new Blob([dxf],{type:"application/dxf"}));
-        const a=document.createElement("a");a.href=url;a.download=compiled.planFingerprint+"-"+part.id+".dxf";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
-      }}>DXF</button></li>)}</ul>
+      <ul>{compiled.cutParts.map(part=><li key={part.id}><button type="button" disabled={blocked || partSvg(part)===null} onClick={()=>runDownload(()=>{
+        const svg=partSvg(part);if(!svg)throw Error("SVG unavailable");
+        downloadBlob(compiled.planFingerprint+"-"+part.id+".svg",new Blob([svg],{type:"image/svg+xml"}));
+      })}>{sr?part.nameSr:part.nameEn} · {part.id} (SVG)</button>{" "}<button type="button" disabled={blocked || partDxf(part)===null} onClick={()=>runDownload(()=>{
+        const dxf=partDxf(part);if(!dxf)throw Error("DXF unavailable");
+        downloadBlob(compiled.planFingerprint+"-"+part.id+".dxf",new Blob([dxf],{type:"application/dxf"}));
+      })}>DXF</button></li>)}</ul>
     </details>
+    <p role="status" className="export-notice">{notice}</p>
     <StockOptimizer compiled={compiled} locale={locale}/>
     <MassEstimate compiled={compiled} locale={locale}/>
     <ProjectPackage compiled={compiled} locale={locale}/>

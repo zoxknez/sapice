@@ -3526,3 +3526,12 @@ main:focus { outline: none; }
   :root { --site-sticky-height: 0px; --model-sticky-height: 0px; }
   .model-subnav { top: auto; }
 }
+
+.export-actions[role="group"], .share-plan-action { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.export-notice { flex-basis: 100%; margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.export-notice:empty { margin: 0; height: 0; flex-basis: 0; }
+@media screen and (max-width: 640px) {
+  .export-actions[role="group"], .share-plan-action { flex: 1 1 100%; }
+  .export-actions .button, .share-plan-action .button { flex: 1 1 100%; min-height: 44px; white-space: normal; text-align: center; }
+}
+@media print { .export-notice, .share-plan-action { display: none !important; } }
