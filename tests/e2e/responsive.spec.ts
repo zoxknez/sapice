@@ -143,3 +143,53 @@ test("expanded mobile tool panels do not widen the document",async({page})=>{
   }
  }
 });
+
+
+test("section links keep their destination below enlarged sticky headers",async({page})=>{
+ await page.setViewportSize({width:320,height:740});
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.goto("/sr/modeli/nordic-quad-winter");
+ await page.addStyleTag({content:".header-inner {min-height: 110px}"});
+ await expect.poll(()=>page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--site-sticky-height")))).toBeGreaterThanOrEqual(110);
+ const nav=page.locator(".model-subnav");
+ const link=nav.locator('a[href="#sources"]');
+ await link.focus();
+ await page.keyboard.press("Enter");
+ await expect(page.locator("#sources")).toBeFocused();
+ await expect.poll(()=>page.evaluate(()=>{
+  const section=document.getElementById("sources")!;
+  const nav=document.querySelector(".model-subnav")!;
+  return section.getBoundingClientRect().top-nav.getBoundingClientRect().bottom;
+ })).toBeGreaterThanOrEqual(-1);
+ await page.setViewportSize({width:844,height:390});
+ await expect.poll(()=>page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--site-sticky-height")))).toBe(0);
+});
+
+test("mobile navigation Escape returns keyboard focus",async({page})=>{
+ await page.setViewportSize({width:320,height:568});
+ await page.goto("/en");
+ const menu=page.locator(".mobile-nav"),summary=menu.locator("summary");
+ await summary.focus();
+ await page.keyboard.press("Enter");
+ await expect(menu).toHaveAttribute("open","");
+ await menu.locator("nav a").first().focus();
+ await page.keyboard.press("Escape");
+ await expect(menu).not.toHaveAttribute("open","");
+ await expect(summary).toBeFocused();
+});
+
+test("mobile offline notice stays in document flow",async({page})=>{
+ await page.setViewportSize({width:320,height:568});
+ await page.goto("/sr");
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,"onLine",{configurable:true,value:false});
+  window.dispatchEvent(new Event("offline"));
+ });
+ const notice=page.locator(".offline-status");
+ await expect(notice).toBeVisible();
+ expect(await notice.evaluate(el=>getComputedStyle(el).position)).toBe("relative");
+ const button=notice.getByRole("button");
+ expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+ await button.click();
+ await expect(notice).toHaveCount(0);
+});
